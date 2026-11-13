@@ -1,0 +1,26 @@
+# Environnement et Secrets
+.env
+.env.local
+.env.*.local
+*.log
+
+# Base de données & Backups sensibles
+*.dump
+*.sql.gz
+*.backup
+/backups/
+.tmp_mysql_test/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Dépendances futures (Node/React)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+/build
+/dist
