@@ -1,0 +1,23 @@
+# Fichiers système
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Fichiers temporaires
+*.log
+*.tmp
+
+# Variables et secrets
+.env
+.env.*
+!.env.example
+
+# Dépendances
+node_modules/
+venv/
+.venv/
+
+# Sauvegardes locales de la base
+*.dump
+*.bson
+*.backup
