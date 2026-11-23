@@ -1,4 +1,4 @@
-
+ 
 # Base de données MongoDB
 
 ## Projet
@@ -10,32 +10,47 @@ GestionAbsencesDiscipline
 ## Modules
 
 ### Module A : Gestion des absences
-- Utilisateurs et profils
-- Groupes et modules
-- Emplois du temps et séances
-- Présences et absences
-- Justificatifs
-- Seuils et notifications
+- Utilisateurs et rôles multiples.
+- Etudiants, enseignants et personnel administratif.
+- Groupes et modules.
+- Emplois du temps et séances.
+- Présences, absences et retards.
+- Justificatifs.
+- Seuils d'absences.
+- Notifications et alertes.
 
 ### Module B : Conseil de discipline
-- Signalements
-- Dossiers disciplinaires
-- Pièces jointes
-- Convocations
-- Séances du conseil
-- Participations et votes
-- Décisions et sanctions
-- Recours et archives
-- Historique des dossiers
+- Signalements.
+- Dossiers disciplinaires.
+- Pièces jointes.
+- Convocations.
+- Séances du conseil.
+- Participations et votes.
+- Décisions et sanctions.
+- Recours.
+- Archives et historiques.
 
-## Fichiers
+## Scripts MongoDB
 
-- `01_create_collections.js` : crée les collections.
-- `02_create_indexes.js` : crée les index MongoDB.
+1. `01_create_collections.js` : création des collections.
+2. `02_create_indexes.js` : création des index.
+3. `03_schema_validation.js` : validation des documents.
+4. `04_test_data.js` : insertion des données de test.
 
 ## Exécution
 
-Exécuter d'abord `01_create_collections.js`,
-puis `02_create_indexes.js` dans MongoDB Shell.
+Exécuter les quatre scripts dans l'ordre indiqué,
+dans MongoDB Shell.
 
-Les fichiers doivent être exécutés dans cet ordre.
+## Relations
+
+Les collections de profils utilisent `userId`
+pour faire référence à la collection utilisateurs.
+
+Les autres relations utilisent des ObjectId.
+
+## Sécurité
+
+Les mots de passe sont enregistrés sous forme de hachage.
+Les fichiers justificatifs et pièces jointes sont conservés
+dans un stockage sécurisé.
