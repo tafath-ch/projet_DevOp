@@ -16,6 +16,7 @@ services:
 
   # ---------- Backend (Node/Express) ----------
   backend:
+    image: ${DOCKERHUB_USERNAME:-local}/backend:latest
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -34,6 +35,7 @@ services:
 
   # ---------- Frontend (React/Vite → Nginx) ----------
   frontend:
+    image: ${DOCKERHUB_USERNAME:-local}/frontend:latest
     build:
       context: ./frontend
       dockerfile: Dockerfile
