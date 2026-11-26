@@ -1,6 +1,7 @@
 
 require('dotenv').config();
 
+const adminRoutes = require('./routes/adminRoutes');
 const express = require('express');
 const cors = require('cors');
 
@@ -29,6 +30,7 @@ app.get('/api/health', (req, res) => {
 
 // Routes d'authentification
 app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Démarrage du serveur
 const PORT = process.env.PORT || 5000;

@@ -1,11 +1,14 @@
  
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -41,10 +44,20 @@ function Login() {
         JSON.stringify(data.utilisateur)
       );
 
-      setMessage("Connexion réussie ! Bienvenue " +
-        data.utilisateur.prenom + " !");
-
       setPassword("");
+
+      // Redirection selon le rôle
+      const roles = data.utilisateur.roles;
+
+      if (roles.includes("ADMIN")) {
+        navigate("/admin");
+      } else {
+        setMessage(
+          "Connexion réussie ! Bienvenue " +
+          data.utilisateur.prenom +
+          " ! Votre espace sera disponible prochainement."
+        );
+      }
 
     } catch (error) {
       setMessage(error.message);
