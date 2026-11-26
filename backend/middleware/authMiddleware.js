@@ -1,7 +1,8 @@
-
+ 
 const jwt = require('jsonwebtoken');
+const User = require('../models/User');
 
-const protect = (req, res, next) => {
+const protect = async (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
 
@@ -18,13 +19,41 @@ const protect = (req, res, next) => {
             process.env.JWT_SECRET
         );
 
-        req.user = decoded;
+        // Vérifier que l'utilisateur existe et que son compte est actif
+        const utilisateur = await User.findById(decoded.id);
+
+        if (!utilisateur) {
+            return res.status(401).json({
+                message: 'Utilisateur introuvable.'
+            });
+        }
+
+        if (!utilisateur.actif) {
+            return res.status(403).json({
+                message: 'Votre compte est désactivé.'
+            });
+        }
+
+        // Informations de l'utilisateur authentifié
+        req.user = {
+            id: utilisateur._id.toString(),
+            roles: utilisateur.roles
+        };
 
         next();
 
     } catch (error) {
-        return res.status(401).json({
-            message: 'Token invalide ou expiré.'
+        if (error.name === 'JsonWebTokenError' ||
+            error.name === 'TokenExpiredError') {
+            return res.status(401).json({
+                message: 'Token invalide ou expiré.'
+            });
+        }
+
+        console.error('Erreur authentification :', error);
+
+        return res.status(500).json({
+            message: 'Erreur interne du serveur.'
         });
     }
 };
