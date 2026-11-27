@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyAbsences } from '../../services/studentApi';
 
@@ -29,9 +29,9 @@ export default function StudentAbsences() {
               <td>{a.module}</td>
               <td>{a.teacher}</td>
               <td><span className={`badge ${a.status}`}>{a.status}</span></td>
-              <td>{a.justification ? a.justification.state : '—'}</td>
+              <td>{a.justification ? a.justification.state : '—'}{a.justification?.refusalReason ? ' (' + a.justification.refusalReason + ')' : ''}</td>
               <td>
-                {a.status !== 'justifié' && !a.justification && (
+                {a.status !== 'justifié' && (!a.justification || a.justification.state === 'refusée') && (
                   <Link to={`/student/justify/${a.id}`} className="btn">Justifier</Link>
                 )}
               </td>

@@ -16,9 +16,13 @@ export default function StudentDiscipline() {
       return;
     }
     setError('');
-    await submitAppeal(text.trim());
-    setText('');
-    load();
+    try {
+      await submitAppeal(text.trim());
+      setText('');
+      load();
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   if (!data) return <p>Chargement...</p>;
@@ -26,7 +30,12 @@ export default function StudentDiscipline() {
   return (
     <div>
       <h1>Conseil de discipline</h1>
-      {data.dossier ? <p>Statut du dossier : <span className="badge retard">{data.dossier.status}</span></p> : <p className="muted">Aucun dossier disciplinaire vous concernant.</p>}
+
+      {data.dossier ? (
+        <p>Statut du dossier : <span className="badge retard">{data.dossier.status}</span></p>
+      ) : (
+        <p className="muted">Aucun dossier disciplinaire vous concernant.</p>
+      )}
 
       {data.convocation && (
         <div className="card" style={{ marginBottom: 16 }}>
@@ -46,13 +55,15 @@ export default function StudentDiscipline() {
         <h3>Recours</h3>
         {data.appeal ? (
           <div className="alert success">Recours déposé le {data.appeal.date} ({data.appeal.state}).</div>
-        ) : (
+        ) : data.decision ? (
           <form className="form" style={{ boxShadow: 'none', padding: 0 }} onSubmit={handleAppeal}>
             <label htmlFor="appeal">Motif du recours</label>
             <textarea id="appeal" rows="4" value={text} onChange={(e) => setText(e.target.value)} />
             {error && <div className="error">{error}</div>}
             <div style={{ marginTop: 14 }}><button className="btn" type="submit">Former un recours</button></div>
           </form>
+        ) : (
+          <p className="muted">Un recours sera possible une fois la décision rendue.</p>
         )}
       </div>
     </div>
