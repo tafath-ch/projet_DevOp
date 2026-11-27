@@ -51,6 +51,8 @@ function Login() {
 
       if (roles.includes("ADMIN")) {
         navigate("/admin");
+      } else if (roles.includes("ETUDIANT")) {
+        navigate("/student");
       } else {
         setMessage(
           "Connexion réussie ! Bienvenue " +
