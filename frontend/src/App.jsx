@@ -1,22 +1,35 @@
-// frontend/src/App.jsx
-import React, { useEffect, useState } from "react";
+ 
+import React from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import AdminDashboard from "./pages/AdminDashboard";
+import ProtectedRoute from "./components/ProtectedRoute";
+
+import "./App.css";
 
 function App() {
-  const [health, setHealth] = useState(null);
+    return (
+        <BrowserRouter>
+            <Routes>
+                <Route path="/" element={<Login />} />
 
-  useEffect(() => {
-    fetch("/api/health")
-      .then((res) => res.json())
-      .then((data) => setHealth(data.status))
-      .catch(() => setHealth("error"));
-  }, []);
+                <Route path="/register" element={<Register />} />
 
-  return (
-    <div style={{ fontFamily: "sans-serif", padding: "2rem" }}>
-      <h1>Gestion Absences & Conseil Discipline</h1>
-      <p>Backend health: {health ?? "loading..."}</p>
-    </div>
-  );
+                <Route
+                    path="/admin"
+                    element={
+                        <ProtectedRoute roles={["ADMIN"]}>
+                            <AdminDashboard />
+                        </ProtectedRoute>
+                    }
+                />
+
+                <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+        </BrowserRouter>
+    );
 }
 
 export default App;
