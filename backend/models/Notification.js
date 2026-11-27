@@ -2,17 +2,19 @@ const mongoose = require('mongoose');
 
 const notificationSchema = new mongoose.Schema(
     {
-        destinataire: {
+        utilisateurId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'User',
             required: true,
             index: true
         },
-        type: { type: String, enum: ['alerte', 'info'], default: 'info' },
+        titre: { type: String, required: true, trim: true },
         message: { type: String, required: true, trim: true },
-        lue: { type: Boolean, default: false }
+        type: { type: String, required: true, default: 'INFO' },
+        lu: { type: Boolean, default: false },
+        dateCreation: { type: Date, default: Date.now }
     },
-    { collection: 'notifications', timestamps: true, versionKey: false }
+    { collection: 'notifications', versionKey: false }
 );
 
 module.exports = mongoose.model('Notification', notificationSchema);

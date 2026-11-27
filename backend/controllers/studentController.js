@@ -6,27 +6,103 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Etudiant = require('../models/Etudiant');
 const Absence = require('../models/Absence');
+const Justificatif = require('../models/Justificatif');
 const Notification = require('../models/Notification');
-const Dossier = require('../models/Dossier');
+const DossierDisciplinaire = require('../models/DossierDisciplinaire');
+const Convocation = require('../models/Convocation');
+const Decision = require('../models/Decision');
+const Recours = require('../models/Recours');
+// Enregistrés pour que populate() fonctionne
+require('../models/Seance');
+require('../models/Module');
+require('../models/Enseignant');
+require('../models/Groupe');
+
 const { UPLOAD_DIR } = require('../middleware/uploadMiddleware');
+
+const STATUT_ABSENCE = {
+    PRESENT: 'présent',
+    ABSENT: 'absent',
+    RETARD: 'retard',
+    JUSTIFIE: 'justifié'
+};
+const ETAT_JUSTIFICATIF = {
+    EN_ATTENTE: 'en attente',
+    ACCEPTE: 'acceptée',
+    REFUSE: 'refusée'
+};
+const STATUT_DOSSIER = {
+    SIGNALE: 'signalé',
+    EN_COURS_INVESTIGATION: 'instruit',
+    CONVOQUE: 'convoqué',
+    JUGE: 'jugé',
+    CLOTURE: 'clos'
+};
+
+const jour = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null);
+const heure = (d) => new Date(d).toISOString().slice(11, 16);
 
 const erreurServeur = (res, contexte, error) => {
     console.error(contexte, error);
     return res.status(500).json({ message: 'Erreur interne du serveur.' });
 };
 
-// Supprime le fichier envoye si la requete est finalement refusee
 const supprimerFichier = (file) => {
     if (file) fs.unlink(path.join(UPLOAD_DIR, file.filename), () => {});
 };
+
+// Le token donne l'id de l'utilisateur ; la base référence l'étudiant (etudiants._id)
+const getEtudiant = (userId) => Etudiant.findOne({ userId });
 
 // --- Absences
 
 const getAbsences = async (req, res) => {
     try {
-        const absences = await Absence.find({ etudiant: req.user.id })
-            .sort({ date: -1 });
-        return res.json(absences);
+        const etudiant = await getEtudiant(req.user.id);
+        if (!etudiant) return res.json([]);
+
+        const absences = await Absence.find({
+            etudiantId: etudiant._id,
+            statut: { $in: ['ABSENT', 'RETARD', 'JUSTIFIE'] }
+        })
+            .sort({ date: -1 })
+            .populate({
+                path: 'seanceId',
+                populate: [
+                    { path: 'moduleId', select: 'nom' },
+                    { path: 'enseignantId', populate: { path: 'userId', select: 'nom' } }
+                ]
+            })
+            .lean();
+
+        const justificatifs = await Justificatif.find({
+            absenceId: { $in: absences.map((a) => a._id) }
+        }).sort({ dateDepot: 1 }).lean();
+
+        // Le plus récent écrase les précédents
+        const parAbsence = new Map();
+        justificatifs.forEach((j) => parAbsence.set(String(j.absenceId), j));
+
+        return res.json(absences.map((a) => {
+            const seance = a.seanceId;
+            const j = parAbsence.get(String(a._id));
+            const user = seance && seance.enseignantId && seance.enseignantId.userId;
+            return {
+                id: a._id,
+                date: jour(a.date),
+                module: seance && seance.moduleId ? seance.moduleId.nom : '—',
+                teacher: user ? 'Pr. ' + user.nom : '—',
+                status: STATUT_ABSENCE[a.statut],
+                justification: j
+                    ? {
+                        reason: j.motif,
+                        fileName: j.nomFichier,
+                        state: ETAT_JUSTIFICATIF[j.statut],
+                        refusalReason: j.motifRefus
+                    }
+                    : null
+            };
+        }));
     } catch (error) {
         return erreurServeur(res, 'Erreur getAbsences :', error);
     }
@@ -52,32 +128,44 @@ const submitJustification = async (req, res) => {
             });
         }
 
-        const absence = await Absence.findOne({
+        const etudiant = await getEtudiant(req.user.id);
+        const absence = etudiant && await Absence.findOne({
             _id: req.params.id,
-            etudiant: req.user.id
+            etudiantId: etudiant._id
         });
 
         if (!absence) {
             supprimerFichier(req.file);
             return res.status(404).json({ message: 'Absence introuvable.' });
         }
-        if (!['absent', 'retard'].includes(absence.statut)) {
+        if (!['ABSENT', 'RETARD'].includes(absence.statut)) {
             supprimerFichier(req.file);
             return res.status(409).json({
                 message: 'Cette absence ne peut pas être justifiée.'
             });
         }
-        if (absence.justificatif) {
+
+        const existant = await Justificatif.findOne({
+            absenceId: absence._id,
+            statut: { $ne: 'REFUSE' }
+        });
+        if (existant) {
             supprimerFichier(req.file);
             return res.status(409).json({
                 message: 'Un justificatif a déjà été déposé.'
             });
         }
 
-        absence.justificatif = { motif, fichier: req.file.filename };
-        await absence.save();
+        await Justificatif.create({
+            absenceId: absence._id,
+            etudiantId: etudiant._id,
+            motif,
+            fichier: req.file.filename,
+            nomFichier: req.file.originalname,
+            typeFichier: req.file.mimetype
+        });
 
-        return res.status(201).json(absence);
+        return res.status(201).json({ message: 'Justificatif déposé.' });
     } catch (error) {
         supprimerFichier(req.file);
         return erreurServeur(res, 'Erreur submitJustification :', error);
@@ -89,9 +177,17 @@ const submitJustification = async (req, res) => {
 const getNotifications = async (req, res) => {
     try {
         const notifications = await Notification.find({
-            destinataire: req.user.id
-        }).sort({ createdAt: -1 });
-        return res.json(notifications);
+            utilisateurId: req.user.id
+        }).sort({ dateCreation: -1 }).lean();
+
+        return res.json(notifications.map((n) => ({
+            id: n._id,
+            date: jour(n.dateCreation),
+            type: String(n.type).toUpperCase() === 'ALERTE' ? 'alerte' : 'info',
+            titre: n.titre,
+            message: n.message,
+            lu: n.lu
+        })));
     } catch (error) {
         return erreurServeur(res, 'Erreur getNotifications :', error);
     }
@@ -101,9 +197,50 @@ const getNotifications = async (req, res) => {
 
 const getDiscipline = async (req, res) => {
     try {
-        const dossier = await Dossier.findOne({ etudiant: req.user.id })
-            .sort({ createdAt: -1 });
-        return res.json(dossier);
+        const vide = { dossier: null, convocation: null, decision: null, appeal: null };
+
+        const etudiant = await getEtudiant(req.user.id);
+        if (!etudiant) return res.json(vide);
+
+        const dossier = await DossierDisciplinaire.findOne({
+            etudiantId: etudiant._id
+        }).sort({ dateCreation: -1 }).lean();
+        if (!dossier) return res.json(vide);
+
+        const convocation = await Convocation.findOne({
+            dossierId: dossier._id,
+            typeDestinataire: 'ETUDIANT'
+        }).sort({ dateEnvoi: -1 }).lean();
+
+        const decision = await Decision.findOne({
+            dossierId: dossier._id
+        }).sort({ dateDecision: -1 }).lean();
+
+        const recours = decision
+            ? await Recours.findOne({ decisionId: decision._id }).lean()
+            : null;
+
+        return res.json({
+            dossier: { status: STATUT_DOSSIER[dossier.statut] },
+            convocation: convocation
+                ? {
+                    date: jour(convocation.dateConvocation),
+                    time: heure(convocation.dateConvocation),
+                    room: convocation.lieu,
+                    reason: dossier.observations
+                }
+                : null,
+            decision: decision
+                ? { text: decision.description, type: decision.type }
+                : null,
+            appeal: recours
+                ? {
+                    text: recours.motif,
+                    date: jour(recours.dateDepot),
+                    state: recours.statut === 'DEPOSE' ? 'déposé' : recours.statut.toLowerCase()
+                }
+                : null
+        });
     } catch (error) {
         return erreurServeur(res, 'Erreur getDiscipline :', error);
     }
@@ -119,26 +256,35 @@ const submitAppeal = async (req, res) => {
             });
         }
 
-        const dossier = await Dossier.findOne({
-            etudiant: req.user.id,
-            statut: 'jugé'
-        }).sort({ createdAt: -1 });
+        const etudiant = await getEtudiant(req.user.id);
+        const dossier = etudiant && await DossierDisciplinaire.findOne({
+            etudiantId: etudiant._id,
+            statut: 'JUGE'
+        }).sort({ dateCreation: -1 });
 
-        if (!dossier) {
+        const decision = dossier && await Decision.findOne({
+            dossierId: dossier._id
+        }).sort({ dateDecision: -1 });
+
+        if (!decision) {
             return res.status(409).json({
                 message: 'Aucune décision ne peut faire l\'objet d\'un recours.'
             });
         }
-        if (dossier.recours && dossier.recours.texte) {
+        if (await Recours.findOne({ decisionId: decision._id })) {
             return res.status(409).json({
                 message: 'Un recours a déjà été déposé.'
             });
         }
 
-        dossier.recours = { texte, date: new Date(), etat: 'déposé' };
-        await dossier.save();
+        await Recours.create({
+            decisionId: decision._id,
+            etudiantId: etudiant._id,
+            motif: texte,
+            statut: 'DEPOSE'
+        });
 
-        return res.status(201).json(dossier);
+        return res.status(201).json({ message: 'Recours déposé.' });
     } catch (error) {
         return erreurServeur(res, 'Erreur submitAppeal :', error);
     }
@@ -149,7 +295,9 @@ const submitAppeal = async (req, res) => {
 const getProfile = async (req, res) => {
     try {
         const user = await User.findById(req.user.id);
-        const etudiant = await Etudiant.findOne({ user: req.user.id });
+        const etudiant = await Etudiant.findOne({ userId: req.user.id })
+            .populate('groupeId');
+        const groupe = etudiant && etudiant.groupeId;
 
         return res.json({
             nom: user.nom,
@@ -157,9 +305,9 @@ const getProfile = async (req, res) => {
             email: user.email,
             telephone: user.telephone,
             matricule: etudiant ? etudiant.matricule : null,
-            filiere: etudiant ? etudiant.filiere : null,
+            filiere: groupe ? groupe.specialite : null,
             niveau: etudiant ? etudiant.niveau : null,
-            groupe: etudiant ? etudiant.groupe : null
+            groupe: groupe ? groupe.nom : null
         });
     } catch (error) {
         return erreurServeur(res, 'Erreur getProfile :', error);
@@ -198,8 +346,7 @@ const changePassword = async (req, res) => {
             });
         }
 
-        const user = await User.findById(req.user.id)
-            .select('+motDePasseHash');
+        const user = await User.findById(req.user.id).select('+motDePasseHash');
 
         const valide = await bcrypt.compare(currentPassword, user.motDePasseHash);
         if (!valide) {
