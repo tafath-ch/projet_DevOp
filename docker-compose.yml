@@ -1,0 +1,59 @@
+services:
+  # ---------- MongoDB ----------
+  mongo:
+    image: mongo:7
+    container_name: devops_mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: devops_db
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+      - ./database/mongodb:/docker-entrypoint-initdb.d:ro
+    networks:
+      - app-network
+
+  # ---------- Backend (Node/Express) ----------
+  backend:
+    image: ${DOCKERHUB_USERNAME:-local}/backend:latest
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: devops_backend
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGODB_URI: mongodb://mongo:27017/devops_db
+      MONGO_URI: mongodb://mongo:27017/devops_db
+      JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_change_in_prod}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+    depends_on:
+      - mongo
+    networks:
+      - app-network
+
+  # ---------- Frontend (React/Vite → Nginx) ----------
+  frontend:
+    image: ${DOCKERHUB_USERNAME:-local}/frontend:latest
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: devops_frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - app-network
+
+volumes:
+  mongo_data:
+
+networks:
+  app-network:
+    driver: bridge
