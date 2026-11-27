@@ -1,26 +1,35 @@
-# Environnement et Secrets
-.env
-.env.local
-.env.*.local
-*.log
-
-# Base de données & Backups sensibles
-*.dump
-*.sql.gz
-*.backup
-/backups/
-.tmp_mysql_test/
-
-# IDE & OS
-.vscode/
-.idea/
+# Fichiers système & IDE
 .DS_Store
 Thumbs.db
+desktop.ini
+.vscode/
+.idea/
 
-# Dépendances futures (Node/React)
-node_modules/
+# Fichiers temporaires & logs
+*.log
+*.tmp
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Variables d'environnement et secrets
+.env
+.env.local
+.env.*
+!.env.example
+
+# Dépendances & builds
+node_modules/
+venv/
+.venv/
 /build
 /dist
+
+# Base de données MongoDB locale, volumes & sauvegardes sensibles
+*.dump
+*.bson
+*.backup
+/backups/
+/data/db/
+/mongo_data/
+/mongodb_data/
