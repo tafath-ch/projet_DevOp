@@ -1,39 +1,21 @@
 const mongoose = require('mongoose');
-
-const justificatifSchema = new mongoose.Schema(
-    {
-        motif: { type: String, required: true, trim: true, minlength: 10 },
-        fichier: { type: String, required: true },
-        etat: {
-            type: String,
-            enum: ['en attente', 'acceptée', 'refusée'],
-            default: 'en attente'
-        },
-        motifRefus: { type: String, default: null },
-        deposeLe: { type: Date, default: Date.now }
-    },
-    { _id: false }
-);
+const { ObjectId } = mongoose.Schema.Types;
 
 const absenceSchema = new mongoose.Schema(
     {
-        etudiant: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: 'User',
-            required: true,
-            index: true
-        },
+        etudiantId: { type: ObjectId, ref: 'Etudiant', required: true, index: true },
+        seanceId: { type: ObjectId, ref: 'Seance', required: true },
         date: { type: Date, required: true },
-        module: { type: String, required: true, trim: true },
-        enseignant: { type: String, required: true, trim: true },
         statut: {
             type: String,
-            enum: ['présent', 'absent', 'retard', 'justifié'],
+            enum: ['PRESENT', 'ABSENT', 'RETARD', 'JUSTIFIE'],
             required: true
         },
-        justificatif: { type: justificatifSchema, default: undefined }
+        remarque: { type: String, default: null },
+        saisiPar: { type: ObjectId, ref: 'User', required: true },
+        dateSaisie: { type: Date, default: Date.now }
     },
-    { collection: 'absences', timestamps: true, versionKey: false }
+    { collection: 'absences', versionKey: false }
 );
 
 module.exports = mongoose.model('Absence', absenceSchema);
