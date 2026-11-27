@@ -1,52 +1,26 @@
-
-require('dotenv').config();
-
-const adminRoutes = require('./routes/adminRoutes');
-const express = require('express');
-const cors = require('cors');
-
-const connectDB = require('./config/db');
-const authRoutes = require('./routes/authRoutes');
+import express from 'express';
+import cors from 'cors';
+import mongoose from 'mongoose';
+import dotenv from 'dotenv';
+dotenv.config();
 
 const app = express();
-
-app.use(cors());
+app.use(cors({ origin: 'http://localhost:5173' }));
 app.use(express.json());
 
-// Route d'accueil
-app.get('/', (req, res) => {
-    res.json({
-        message: 'API Gestion des absences et conseil de discipline'
-    });
+app.get('/api/health', (req, res) => res.json({ status: 'ok', message: 'API Projet DevOp opérationnelle' }));
+
+// Connexion MongoDB facultative au premier lancement.
+// Ajoutez MONGO_URI dans le fichier .env pour activer la base.
+if (process.env.MONGO_URI) {
+  mongoose.connect(process.env.MONGO_URI)
+    .then(() => console.log('MongoDB connecté'))
+    .catch(err => console.error('Erreur MongoDB :', err.message));
+}
+
+app.get('/api/dossiers', (req, res) => {
+  res.json({ message: 'Route dossiers prête. Prochaine étape : créer le modèle Mongoose.', data: [] });
 });
 
-// Route de test
-app.get('/api/health', (req, res) => {
-    res.json({
-        status: 'OK',
-        message: 'Backend opérationnel'
-    });
-});
-
-// Routes d'authentification
-app.use('/api/auth', authRoutes);
-app.use('/api/admin', adminRoutes);
-
-// Démarrage du serveur
 const PORT = process.env.PORT || 5000;
-
-const startServer = async () => {
-    try {
-        await connectDB();
-
-        app.listen(PORT, () => {
-            console.log(`Serveur démarré sur http://localhost:${PORT}`);
-        });
-
-    } catch (error) {
-        console.error('Erreur de démarrage :', error.message);
-        process.exit(1);
-    }
-};
-
-startServer();
+app.listen(PORT, () => console.log(`Backend démarré : http://localhost:${PORT}`));
