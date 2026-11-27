@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { submitJustification } from '../../services/studentApi';
 
@@ -28,8 +28,13 @@ export default function JustifyAbsence() {
     setErrors(e);
     if (Object.keys(e).length > 0) return;
     setSending(true);
-    await submitJustification(Number(id), { reason: reason.trim(), fileName: file.name });
-    navigate('/student/absences');
+    try {
+      await submitJustification(id, { reason: reason.trim(), file });
+      navigate('/student/absences');
+    } catch (err) {
+      setErrors({ file: err.message });
+      setSending(false);
+    }
   }
 
   return (

@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getMyDiscipline, submitAppeal } from '../../services/studentApi';
 
 export default function StudentDiscipline() {
@@ -26,7 +26,7 @@ export default function StudentDiscipline() {
   return (
     <div>
       <h1>Conseil de discipline</h1>
-      <p>Statut du dossier : <span className="badge retard">{data.dossier.status}</span></p>
+      {data.dossier ? <p>Statut du dossier : <span className="badge retard">{data.dossier.status}</span></p> : <p className="muted">Aucun dossier disciplinaire vous concernant.</p>}
 
       {data.convocation && (
         <div className="card" style={{ marginBottom: 16 }}>
