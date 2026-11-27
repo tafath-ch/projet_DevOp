@@ -1,35 +1,86 @@
- 
-import React from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import React, { useMemo, useState } from 'react';
 
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import AdminDashboard from "./pages/AdminDashboard";
-import ProtectedRoute from "./components/ProtectedRoute";
+const nav = [
+  { group: 'ESPACE CONSEIL DE DISCIPLINE', items: [
+    ['dashboard','Tableau de bord','▦'], ['dossiers','Dossiers disciplinaires','▤'],
+    ['reunions','Réunions','▣'], ['votes','Votes','☑'], ['decisions','Décisions et sanctions','⚖'],
+    ['archives','Archives et suivi','▧']
+  ]},
+  { group: 'ESPACE RESPONSABLE', items: [
+    ['departement','Vue générale du département','▥'], ['stats','Statistiques globales','▤']
+  ]}
+];
+const initialCases = [
+ {id:'CD-2026-014', student:'Yanis Ouali', matricule:'2023123456', group:'L2 Informatique', motif:'Absences injustifiées répétées', date:'12/11/2026', status:'En instruction', severity:'Élevée', pieces:3},
+ {id:'CD-2026-011', student:'Sofia Belkacem', matricule:'2022987612', group:'M1 Génie logiciel', motif:'Comportement perturbateur', date:'08/11/2026', status:'Convocation envoyée', severity:'Moyenne', pieces:2},
+ {id:'CD-2026-008', student:'Walid Haddad', matricule:'2022456789', group:'L3 Informatique', motif:'Absences non justifiées', date:'02/11/2026', status:'Décision prononcée', severity:'Faible', pieces:4}
+];
+const meetingsSeed = [
+ {id:'REU-026',title:'Réunion ordinaire du conseil',date:'24/11/2026',time:'09:00',place:'Salle de réunion — Faculté des Sciences Exactes',status:'À venir'},
+ {id:'REU-025',title:'Examen des dossiers disciplinaires',date:'14/11/2026',time:'10:00',place:'Salle C-204',status:'Terminée'}
+];
+const decisionsSeed = [
+ {id:'DEC-2026-006',student:'Walid Haddad',caseId:'CD-2026-008',decision:'Avertissement écrit',date:'15/11/2026',status:'Notifiée'},
+ {id:'DEC-2026-004',student:'Amine Saïdi',caseId:'CD-2026-005',decision:'Blâme',date:'05/11/2026',status:'Archivée'}
+];
+const titles = {dashboard:'Tableau de bord du conseil',dossiers:'Dossiers disciplinaires',reunions:'Réunions du conseil',votes:'Votes et délibérations',decisions:'Décisions et sanctions',archives:'Archives et suivi',departement:'Vue générale du département',stats:'Statistiques globales'};
 
-import "./App.css";
-
-function App() {
-    return (
-        <BrowserRouter>
-            <Routes>
-                <Route path="/" element={<Login />} />
-
-                <Route path="/register" element={<Register />} />
-
-                <Route
-                    path="/admin"
-                    element={
-                        <ProtectedRoute roles={["ADMIN"]}>
-                            <AdminDashboard />
-                        </ProtectedRoute>
-                    }
-                />
-
-                <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-        </BrowserRouter>
-    );
+function App(){
+ const [page,setPage]=useState('dashboard');
+ const [cases,setCases]=useState(initialCases);
+ const [meetings,setMeetings]=useState(meetingsSeed);
+ const [decisions,setDecisions]=useState(decisionsSeed);
+ const [query,setQuery]=useState('');
+ const [filter,setFilter]=useState('Tous les statuts');
+ const [modal,setModal]=useState('');
+ const [selected,setSelected]=useState(null);
+ const [toast,setToast]=useState('');
+ const [vote,setVote]=useState({});
+ const [meetingForm,setMeetingForm]=useState({title:'',date:'',time:'',place:''});
+ const [decisionForm,setDecisionForm]=useState({student:'',caseId:'',decision:'',date:''});
+ const [caseForm,setCaseForm]=useState({student:'',matricule:'',group:'',motif:'',date:'',severity:'Moyenne'});
+ const [mobileOpen,setMobileOpen]=useState(false);
+ const filtered=useMemo(()=>cases.filter(c=>(filter==='Tous les statuts'||c.status===filter)&&[c.id,c.student,c.matricule,c.motif].join(' ').toLowerCase().includes(query.toLowerCase())),[cases,query,filter]);
+ const notify=(s)=>{setToast(s);setTimeout(()=>setToast(''),2600)};
+ const go=(p)=>{setPage(p);setMobileOpen(false);setQuery('');};
+ const addCase=(e)=>{e.preventDefault();setCases([{...caseForm,id:`CD-2026-${String(cases.length+15).padStart(3,'0')}`,status:'En instruction',pieces:0},...cases]);setModal('');setCaseForm({student:'',matricule:'',group:'',motif:'',date:'',severity:'Moyenne'});notify('Le dossier a été créé.');};
+ const addMeeting=(e)=>{e.preventDefault();setMeetings([{...meetingForm,id:`REU-${String(meetings.length+27).padStart(3,'0')}`,status:'À venir'},...meetings]);setModal('');setMeetingForm({title:'',date:'',time:'',place:''});notify('La réunion a été planifiée.');};
+ const addDecision=(e)=>{e.preventDefault();setDecisions([{...decisionForm,id:`DEC-2026-${String(decisions.length+7).padStart(3,'0')}`,status:'À notifier'},...decisions]);setModal('');setDecisionForm({student:'',caseId:'',decision:'',date:''});notify('La décision a été enregistrée.');};
+ const exportCsv=()=>{const rows=[['Référence','Étudiant','Matricule','Groupe','Motif','Date','Statut'],...filtered.map(c=>[c.id,c.student,c.matricule,c.group,c.motif,c.date,c.status])];const csv=rows.map(r=>r.map(x=>`"${String(x??'').replaceAll('"','""')}"`).join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='dossiers-disciplinaires.csv';a.click();URL.revokeObjectURL(a.href);notify('Export CSV téléchargé.');};
+ const statCards= page==='departement'||page==='stats' ? [['Étudiants inscrits','1 248','↗ Données de démonstration'],['Dossiers disciplinaires',cases.length,'Tous les niveaux'],['Réunions tenues',meetings.filter(m=>m.status==='Terminée').length,'Cette période'],['Décisions prononcées',decisions.length,'Conseil de discipline']] : [['Dossiers à examiner',cases.filter(c=>c.status==='En instruction').length,'Nécessitent une étude'],['Réunions à venir',meetings.filter(m=>m.status==='À venir').length,'Planifiées'],['Décisions enregistrées',decisions.length,'Toutes périodes'],['Dossiers archivés',cases.filter(c=>c.status==='Décision prononcée').length,'Suivi terminé']];
+ return <div className="app-shell">
+  <aside className={`sidebar ${mobileOpen?'open':''}`}>
+   <div className="brand"><div className="brand-mark">UB</div><div><b>Univ. Béjaïa</b><small>ESPACE CONSEIL & DÉPARTEMENT</small></div></div>
+   <div className="side-scroll">{nav.map(g=><div className="nav-group" key={g.group}><div className="nav-label">{g.group}</div>{g.items.map(([id,label,ico])=><button key={id} className={`nav-link ${page===id?'active':''}`} onClick={()=>go(id)}><span className="nav-icon">{ico}</span>{label}</button>)}</div>)}</div>
+   <div className="side-user"><div className="avatar">CM</div><div><b>Pr. Conseil Membre</b><small>Commission disciplinaire</small></div></div>
+   <div className="side-footer">Portail Univ. Béjaïa · v1.0</div>
+  </aside>
+  <main className="main">
+   <header className="topbar"><button className="hamburger" onClick={()=>setMobileOpen(!mobileOpen)}>☰</button><div className="crumb">Université de Béjaïa <span>›</span> Portail académique <span>›</span> <b>{titles[page]}</b></div><div className="top-actions"><span className="year-pill">2026–2027 · Année universitaire</span><button className="icon-btn" title="Notifications" onClick={()=>notify('Aucune nouvelle notification.')}>♧<i></i></button><div className="top-profile"><div className="avatar small">CM</div><div><b>Pr. Conseil Membre</b><small>Faculté des Sciences Exactes</small></div></div></div></header>
+   <section className="content">
+    <div className="page-heading"><div><div className="eyebrow">PORTAIL ACADÉMIQUE · UNIVERSITÉ DE BÉJAÏA</div><h1>{titles[page]}</h1><p>{page==='dashboard'?'Suivez les dossiers, les réunions et les décisions de la commission disciplinaire.':page==='dossiers'?'Consultez les signalements, examinez les pièces jointes et suivez chaque dossier.':page==='departement'?'Vue synthétique de l’activité pédagogique et disciplinaire du département.':'Gérez et consultez les informations de votre espace en toute simplicité.'}</p></div>{page==='dossiers'&&<button className="btn primary" onClick={()=>setModal('case')}>＋ Nouveau dossier</button>}{page==='reunions'&&<button className="btn primary" onClick={()=>setModal('meeting')}>＋ Planifier une réunion</button>}{page==='decisions'&&<button className="btn primary" onClick={()=>setModal('decision')}>＋ Enregistrer une décision</button>}</div>
+    {['dashboard','departement','stats'].includes(page)&&<div className="stats-grid">{statCards.map(([l,v,d])=><div className="stat-card" key={l}><div className="stat-top"><span>{l}</span><span className="stat-symbol">▦</span></div><strong>{v}</strong><small>{d}</small></div>)}</div>}
+    {page==='dashboard'&&<><div className="two-col"><div className="panel"><div className="panel-head"><div><h2>Dossiers récents</h2><p>Derniers dossiers transmis au conseil</p></div><button className="text-btn" onClick={()=>go('dossiers')}>Voir tous les dossiers →</button></div><div className="table-wrap"><table><thead><tr><th>RÉFÉRENCE / ÉTUDIANT</th><th>MOTIF</th><th>DATE</th><th>STATUT</th></tr></thead><tbody>{cases.slice(0,4).map(c=><tr key={c.id} onClick={()=>{setSelected(c);setModal('detail')}}><td><b>{c.id}</b><small>{c.student} · {c.group}</small></td><td>{c.motif}</td><td>{c.date}</td><td><Status value={c.status}/></td></tr>)}</tbody></table></div></div><div className="panel"><div className="panel-head"><div><h2>Prochaine réunion</h2><p>Calendrier du conseil</p></div><span className="panel-icon">▣</span></div>{meetings.filter(m=>m.status==='À venir').slice(0,1).map(m=><div className="meeting-highlight" key={m.id}><div className="date-tile"><b>{m.date.slice(0,2)}</b><small>{m.date.slice(3,5)==='11'?'NOV':'DÉC'}</small></div><div><b>{m.title}</b><small>{m.date} à {m.time}</small><small>{m.place}</small></div></div>)}<button className="btn secondary full" onClick={()=>go('reunions')}>Consulter les réunions</button></div></div><div className="panel"><div className="panel-head"><div><h2>Accès rapide</h2><p>Actions fréquentes</p></div></div><div className="quick-grid"><Quick icon="▤" title="Examiner les dossiers" desc="Consulter les pièces et signalements" click={()=>go('dossiers')}/><Quick icon="▣" title="Organiser une réunion" desc="Programmer une séance du conseil" click={()=>{go('reunions');setModal('meeting')}}/><Quick icon="⚖" title="Saisir une décision" desc="Enregistrer une décision ou sanction" click={()=>go('decisions')}/><Quick icon="▧" title="Consulter les archives" desc="Retrouver les dossiers clôturés" click={()=>go('archives')}/></div></div></>}
+    {page==='dossiers'&&<div className="panel"><div className="panel-head"><div><h2>Liste des dossiers disciplinaires</h2><p>{filtered.length} dossier(s) correspondant(s)</p></div><button className="btn secondary" onClick={exportCsv}>⇩ Exporter CSV</button></div><div className="filters"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="⌕ Rechercher par étudiant, référence ou motif..."/><select value={filter} onChange={e=>setFilter(e.target.value)}><option>Tous les statuts</option><option>En instruction</option><option>Convocation envoyée</option><option>Décision prononcée</option></select></div><div className="table-wrap"><table><thead><tr><th>RÉFÉRENCE / ÉTUDIANT</th><th>MOTIF DU SIGNALEMENT</th><th>DATE</th><th>PIÈCES</th><th>STATUT</th><th>ACTION</th></tr></thead><tbody>{filtered.map(c=><tr key={c.id}><td><b>{c.id}</b><small>{c.student} · {c.matricule}</small><small>{c.group}</small></td><td>{c.motif}<small>Gravité : {c.severity}</small></td><td>{c.date}</td><td><button className="file-link" onClick={()=>{setSelected(c);setModal('files')}}>▧ {c.pieces} pièce(s)</button></td><td><Status value={c.status}/></td><td><button className="btn tiny" onClick={()=>{setSelected(c);setModal('detail')}}>Consulter</button></td></tr>)}</tbody></table>{filtered.length===0&&<div className="empty">Aucun dossier trouvé.</div>}</div></div>}
+    {page==='reunions'&&<div className="panel"><div className="panel-head"><div><h2>Calendrier des réunions</h2><p>Planification et historique des séances du conseil</p></div></div><div className="meeting-list">{meetings.map(m=><div className="meeting-row" key={m.id}><div className="calendar-icon">▣</div><div className="meeting-info"><b>{m.title}</b><small>{m.id} · {m.place}</small><small>{m.date} · {m.time}</small></div><Status value={m.status}/><button className="btn tiny" onClick={()=>notify(`Détails de ${m.id}`)}>Détails</button></div>)}</div></div>}
+    {page==='votes'&&<div className="panel"><div className="panel-head"><div><h2>Votes et délibérations</h2><p>Expression des votes des membres sur les propositions soumises au conseil</p></div><span className="soft-tag">Session de démonstration</span></div>{cases.filter(c=>c.status!=='En instruction').map((c,i)=><div className="vote-card" key={c.id}><div><b>{c.id} — {c.student}</b><p>Proposition : {i===0?'Avertissement écrit':'Blâme'} · {c.motif}</p><small>Votre vote est enregistré localement pour cette démonstration.</small></div><div className="vote-actions">{['Pour','Contre','Abstention'].map(v=><button key={v} className={`vote-btn ${vote[c.id]===v?'chosen':''}`} onClick={()=>{setVote({...vote,[c.id]:v});notify(`Vote « ${v} » enregistré pour ${c.id}.`)}}>{v}</button>)}</div></div>)}</div>}
+    {page==='decisions'&&<div className="panel"><div className="panel-head"><div><h2>Registre des décisions et sanctions</h2><p>Décisions issues des délibérations du conseil</p></div></div><div className="table-wrap"><table><thead><tr><th>RÉFÉRENCE</th><th>ÉTUDIANT</th><th>DOSSIER</th><th>DÉCISION / SANCTION</th><th>DATE</th><th>STATUT</th></tr></thead><tbody>{decisions.map(d=><tr key={d.id}><td><b>{d.id}</b></td><td>{d.student}</td><td>{d.caseId}</td><td>{d.decision}</td><td>{d.date}</td><td><Status value={d.status}/></td></tr>)}</tbody></table></div></div>}
+    {page==='archives'&&<div className="panel"><div className="panel-head"><div><h2>Archives disciplinaires</h2><p>Dossiers ayant fait l’objet d’une décision et conservés pour le suivi</p></div><button className="btn secondary" onClick={exportCsv}>⇩ Exporter la liste</button></div><div className="archive-note">ⓘ Les archives doivent être consultées uniquement par les personnes habilitées. Les données affichées ici sont fictives.</div><div className="table-wrap"><table><thead><tr><th>DOSSIER</th><th>ÉTUDIANT</th><th>MOTIF</th><th>ÉTAT DU SUIVI</th><th>ACTION</th></tr></thead><tbody>{cases.filter(c=>c.status==='Décision prononcée').map(c=><tr key={c.id}><td><b>{c.id}</b></td><td>{c.student}</td><td>{c.motif}</td><td><Status value="Archivé"/></td><td><button className="btn tiny" onClick={()=>{setSelected(c);setModal('detail')}}>Consulter</button></td></tr>)}</tbody></table></div></div>}
+    {(page==='departement'||page==='stats')&&<><div className="two-col"><div className="panel"><div className="panel-head"><div><h2>Répartition des dossiers</h2><p>Par statut de traitement</p></div></div>{['En instruction','Convocation envoyée','Décision prononcée'].map(s=><div className="bar-row" key={s}><div><span>{s}</span><b>{cases.filter(c=>c.status===s).length}</b></div><div className="bar-track"><i style={{width:`${Math.max(8,cases.filter(c=>c.status===s).length/cases.length*100)}%`}}/></div></div>)}</div><div className="panel"><div className="panel-head"><div><h2>Activité du conseil</h2><p>Indicateurs de suivi</p></div></div><div className="activity-line"><b>{meetings.length}</b><span>Réunions planifiées ou réalisées</span></div><div className="activity-line"><b>{decisions.length}</b><span>Décisions enregistrées</span></div><div className="activity-line"><b>{cases.reduce((n,c)=>n+c.pieces,0)}</b><span>Pièces jointes associées aux dossiers</span></div></div></div><div className="panel"><div className="panel-head"><div><h2>Derniers dossiers signalés</h2><p>Vue générale des dossiers transmis au département</p></div><button className="text-btn" onClick={()=>go('dossiers')}>Ouvrir les dossiers →</button></div><div className="table-wrap"><table><thead><tr><th>RÉFÉRENCE</th><th>ÉTUDIANT</th><th>MOTIF</th><th>STATUT</th></tr></thead><tbody>{cases.map(c=><tr key={c.id}><td><b>{c.id}</b></td><td>{c.student}</td><td>{c.motif}</td><td><Status value={c.status}/></td></tr>)}</tbody></table></div></div></>}
+    <div className="bottom-note">ⓘ Espace réservé aux membres habilités du conseil et au responsable du département. Les informations présentées sont des données de démonstration.</div>
+   </section>
+  </main>
+  {toast&&<div className="toast">✓ {toast}</div>}
+  {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal('')}}><div className="modal"><div className="modal-head"><h2>{modal==='case'?'Créer un dossier':modal==='meeting'?'Planifier une réunion':modal==='decision'?'Enregistrer une décision':modal==='files'?'Pièces jointes du dossier': 'Détail du dossier'}</h2><button onClick={()=>setModal('')}>✕</button></div>
+   {modal==='case'&&<form onSubmit={addCase} className="form-grid"><Field label="Nom et prénom de l’étudiant"><input required value={caseForm.student} onChange={e=>setCaseForm({...caseForm,student:e.target.value})}/></Field><Field label="Matricule"><input required value={caseForm.matricule} onChange={e=>setCaseForm({...caseForm,matricule:e.target.value})}/></Field><Field label="Groupe / Niveau"><input required value={caseForm.group} onChange={e=>setCaseForm({...caseForm,group:e.target.value})}/></Field><Field label="Date du signalement"><input type="date" required value={caseForm.date} onChange={e=>setCaseForm({...caseForm,date:e.target.value})}/></Field><Field label="Motif du signalement" wide><textarea required value={caseForm.motif} onChange={e=>setCaseForm({...caseForm,motif:e.target.value})}/></Field><Field label="Niveau de gravité"><select value={caseForm.severity} onChange={e=>setCaseForm({...caseForm,severity:e.target.value})}><option>Faible</option><option>Moyenne</option><option>Élevée</option></select></Field><div className="form-actions"><button className="btn secondary" type="button" onClick={()=>setModal('')}>Annuler</button><button className="btn primary">Créer le dossier</button></div></form>}
+   {modal==='meeting'&&<form onSubmit={addMeeting} className="form-grid"><Field label="Intitulé"><input required value={meetingForm.title} onChange={e=>setMeetingForm({...meetingForm,title:e.target.value})}/></Field><Field label="Date"><input type="date" required value={meetingForm.date} onChange={e=>setMeetingForm({...meetingForm,date:e.target.value})}/></Field><Field label="Heure"><input type="time" required value={meetingForm.time} onChange={e=>setMeetingForm({...meetingForm,time:e.target.value})}/></Field><Field label="Lieu"><input required value={meetingForm.place} onChange={e=>setMeetingForm({...meetingForm,place:e.target.value})}/></Field><div className="form-actions"><button className="btn secondary" type="button" onClick={()=>setModal('')}>Annuler</button><button className="btn primary">Enregistrer</button></div></form>}
+   {modal==='decision'&&<form onSubmit={addDecision} className="form-grid"><Field label="Étudiant"><input required value={decisionForm.student} onChange={e=>setDecisionForm({...decisionForm,student:e.target.value})}/></Field><Field label="Référence du dossier"><input required value={decisionForm.caseId} onChange={e=>setDecisionForm({...decisionForm,caseId:e.target.value})}/></Field><Field label="Décision / sanction" wide><select required value={decisionForm.decision} onChange={e=>setDecisionForm({...decisionForm,decision:e.target.value})}><option value="">Choisir une décision</option><option>Avertissement écrit</option><option>Blâme</option><option>Exclusion temporaire</option><option>Classement sans suite</option></select></Field><Field label="Date de décision"><input type="date" required value={decisionForm.date} onChange={e=>setDecisionForm({...decisionForm,date:e.target.value})}/></Field><div className="form-actions"><button className="btn secondary" type="button" onClick={()=>setModal('')}>Annuler</button><button className="btn primary">Enregistrer la décision</button></div></form>}
+   {modal==='detail'&&selected&&<div className="detail-grid"><div><small>RÉFÉRENCE</small><b>{selected.id}</b></div><div><small>STATUT</small><Status value={selected.status}/></div><div><small>ÉTUDIANT</small><b>{selected.student}</b></div><div><small>MATRICULE</small><b>{selected.matricule}</b></div><div><small>FORMATION</small><b>{selected.group}</b></div><div><small>DATE</small><b>{selected.date}</b></div><div className="wide"><small>MOTIF</small><b>{selected.motif}</b></div><div className="wide"><small>PIÈCES JOINTES</small><button className="file-link" onClick={()=>setModal('files')}>▧ Consulter {selected.pieces} pièce(s) jointe(s)</button></div><div className="wide"><div className="archive-note">Le dossier doit être traité dans le respect de la confidentialité et des procédures de l’établissement.</div></div></div>}
+   {modal==='files'&&selected&&<div className="file-list">{Array.from({length:selected.pieces},(_,i)=><div key={i}>▧ <span><b>Pièce justificative {i+1}.pdf</b><small>Fichier de démonstration · {selected.id}</small></span><button className="btn tiny" onClick={()=>notify('Aucun fichier réel associé à cette démonstration.')}>Consulter</button></div>)}</div>}
+  </div></div>}
+ </div>
 }
-
+function Status({value}){let cls=value==='En instruction'?'blue':value==='Convocation envoyée'?'orange':value==='Décision prononcée'||value==='Notifiée'?'green':value==='À venir'?'purple':'gray';return <span className={`status ${cls}`}>{value}</span>}
+function Quick({icon,title,desc,click}){return <button className="quick-item" onClick={click}><span>{icon}</span><div><b>{title}</b><small>{desc}</small></div><i>→</i></button>}
+function Field({label,wide,children}){return <label className={`field ${wide?'wide':''}`}><span>{label}</span>{children}</label>}
 export default App;
