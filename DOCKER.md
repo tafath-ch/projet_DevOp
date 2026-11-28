@@ -41,7 +41,7 @@ docker compose down -v
 ```
 
 - Le frontend proxy les requêtes `/api/*` vers le backend via Nginx.
-- Le backend se connecte à MongoDB via le réseau Docker interne (`mongodb://mongo:27017/devops_db`).
+- Le backend se connecte à la base `GestionAbsencesDiscipline`, utilisée aussi par les scripts d'initialisation MongoDB.
 - Les données MongoDB sont persistées dans un volume Docker (`mongo_data`).
 - Les scripts d'initialisation dans `database/mongodb/` sont exécutés automatiquement au premier démarrage de MongoDB.
 
@@ -51,7 +51,10 @@ docker compose down -v
 |-------------|----------|-------------------------------|----------------------------|
 | `NODE_ENV`  | backend  | `production`                  | Mode d'exécution           |
 | `PORT`      | backend  | `5000`                        | Port d'écoute du backend   |
-| `MONGO_URI` | backend  | `mongodb://mongo:27017/devops_db` | URI de connexion MongoDB |
+| `MONGODB_URI` | backend  | `mongodb://mongo:27017/GestionAbsencesDiscipline` | URI de connexion MongoDB |
+| `JWT_SECRET` | backend | À définir avant le déploiement | Clé secrète de signature des sessions |
+
+L'API propose l'authentification (`/api/auth/login`), les indicateurs (`/api/portal/summary`) et les enregistrements persistés (`/api/portal/:collection`). Les routes sont protégées par JWT : les rôles `MEMBRE_CONSEIL` et `RESPONSABLE_DEPARTEMENT` ont accès aux deux espaces; `ADMIN` peut également accéder aux deux.
 
 ## Publication sur Docker Hub (CD)
 
