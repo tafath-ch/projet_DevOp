@@ -556,7 +556,7 @@ export default function Portal() {
 function NavGroup({ title, items, active, onNavigate }) {
   return <div className="nav-group">
     <div className="nav-label">{title}</div>
-    {items.map((item) => <button key={item.key} className={`nav-link ${active === item.key ? 'active' : ''}`} onClick={() => onNavigate(item.key)}><span className="nav-icon">{item.icon}</span>{item.title}</button>)}
+    {items.map((item) => <button key={item.key} type="button" title={item.title} aria-current={active === item.key ? "page" : undefined} className={`nav-link ${active === item.key ? 'active' : ''}`} onClick={() => onNavigate(item.key)}><span className="nav-icon" aria-hidden="true">{item.icon}</span>{item.title}</button>)}
   </div>;
 }
 
