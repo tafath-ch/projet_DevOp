@@ -1,18 +1,5 @@
 # 🎓 Plateforme de Gestion des Absences et du Conseil de Discipline
 
-\<p align="center">
-&#x20; \*\*Une solution numérique pour moderniser le suivi des absences et la gestion des procédures disciplinaires au sein des établissements universitaires.\*\*
-\</p>
-
-\<p align="center">
-&#x20; ![Node.js]\([https://img.shields.io/badge/Node.js-20.x-339933?logo=node.js&logoColor=white](https://img.shields.io/badge/Node.js-20.x-339933?logo=node.js\&logoColor=white))
-&#x20; ![React]\([https://img.shields.io/badge/React-Frontend-61DAFB?logo=react&logoColor=black](https://img.shields.io/badge/React-Frontend-61DAFB?logo=react\&logoColor=black))
-&#x20; ![MongoDB]\([https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white](https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb\&logoColor=white))
-&#x20; ![Docker]\([https://img.shields.io/badge/Docker-Containerization-2496ED?logo=docker&logoColor=white](https://img.shields.io/badge/Docker-Containerization-2496ED?logo=docker\&logoColor=white))
-&#x20; ![GitHub Actions]\([https://img.shields.io/badge/GitHub%20Actions-CI-2088FF?logo=githubactions&logoColor=white](https://img.shields.io/badge/GitHub%20Actions-CI-2088FF?logo=githubactions\&logoColor=white))
-\</p>
-
----
 
 ## 📌 Présentation du projet
 
@@ -40,7 +27,6 @@ Ce module permet d'assurer le suivi des présences et des absences des étudiant
 
 **Gestion des séances et des présences**
 
-- Association des séances aux emplois du temps.
 - Enregistrement des présences, absences et retards par les enseignants.
 - Consultation de l'historique des absences par étudiant.
 
@@ -268,12 +254,3 @@ La documentation technique et les ressources de conception sont regroupées dans
 
 Les scripts et les informations relatives à la base de données MongoDB sont disponibles dans `database/mongodb/`.
 
-## 📄 Licence
-
-Projet académique réalisé dans le cadre du module DevOps.
-
----
-
-\<p align="center">
-&#x20; \*\*Développé avec rigueur, collaboration et une approche DevOps.\*\*
-\</p>
