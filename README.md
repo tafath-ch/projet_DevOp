@@ -7,7 +7,18 @@ La gestion des absences et des procédures disciplinaires représente un enjeu i
 
 Ce projet consiste à concevoir et développer une **plateforme web centralisée** permettant de digitaliser et d'automatiser la gestion des absences des étudiants ainsi que le suivi des procédures disciplinaires.
 
+
 La plateforme vise à faciliter la collaboration entre les étudiants, les enseignants et l'administration, tout en assurant une meilleure organisation, une traçabilité des opérations et un accès structuré aux informations.
+
+## Interfaces du portail
+
+Le portail authentifié propose 17 interfaces adaptées aux rôles enregistrés :
+
+- **Conseil de discipline (13)** : Tableau de bord, Signalements, Dossiers disciplinaires, Pièces jointes, Convocations, Séances conseil, Participations conseil, Votes, Décisions, Sanctions, Recours, Archives et Historiques dossiers.
+- **Responsable administratif (4)** : Vue générale du département, Justificatifs et seuils, Annuaire du département et Statistiques globales.
+
+Les comptes `MEMBRE_CONSEIL` et `RESPONSABLE_DEPARTEMENT` peuvent accéder aux espaces correspondant à leurs autorisations. Le rôle `ADMIN` peut également accéder aux deux espaces. La connexion utilise les comptes de la collection `utilisateurs`.
+
 
 ## 🎯 Objectifs
 
