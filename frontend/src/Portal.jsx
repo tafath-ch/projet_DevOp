@@ -566,7 +566,7 @@ function PanelHeading({ title, caption }) {
 
 function ResourceList({ resource, records, loading, query, setQuery, options, onCreate, onEdit }) {
   return <>
-    <div className="filters"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Rechercher dans ${resource.title.toLocaleLowerCase('fr')}…`} /><span className="filters-count">{records.length} résultat(s)</span></div>
+    <div className="filters"><input type="search" aria-label={`Rechercher dans ${resource.title}`} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Rechercher dans ${resource.title.toLocaleLowerCase('fr')}…`} /><span className="filters-count" aria-live="polite">{records.length} résultat(s)</span></div>
     {loading ? <Loading /> : (
       <RecordTable records={records} columns={resource.columns} fields={resource.fields} options={options} onEdit={onEdit} onCreate={onCreate} readOnly={resource.readOnly} />
     )}
