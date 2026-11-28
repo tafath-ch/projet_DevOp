@@ -437,7 +437,7 @@ export default function Portal() {
             <>
               <div className="stats-grid">
                 {dashboardStats.map(([label, value, caption]) => (
-                  <div className="stat-card" key={label}>
+                  <div className="stat-card" key={label} aria-label={`${label} : ${value}`}>
                     <div className="stat-top"><span>{label}</span><span className="stat-symbol">▦</span></div>
                     <strong>{value}</strong><small>{caption}</small>
                   </div>
