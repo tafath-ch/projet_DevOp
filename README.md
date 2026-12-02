@@ -22,26 +22,29 @@ Application de gestion des absences des étudiants et de suivi des procédures d
 
 ## Technologies
 - Base de données : MongoDB.
-- Backend : Node.js, Express et API JSON protégée par JWT.
+- Backend : Express, Node.js et Mongoose.
 - Frontend : React et Vite.
 
-## Interfaces du portail
+## Lancer l'application en local (Windows)
+1. Démarrez le service MongoDB. Vérifiez la connexion avec :
+   `mongosh "mongodb://127.0.0.1:27017/projet_devop" --eval "db.runCommand({ping:1})"`
+   Le résultat doit contenir `ok: 1`.
+2. Dans `backend`, copiez `.env.example` vers `.env`. Gardez l'URI locale proposée et remplacez `JWT_SECRET` par une longue valeur aléatoire. Le fichier `.env` est ignoré par Git.
+3. Dans un terminal, démarrez l'API :
+   `cd backend`
+   `npm install`
+   `npm start`
+   Ouvrez `http://localhost:5000/api/health` : vous devez voir `{"status":"ok","database":"connected"}`.
+4. Dans un deuxième terminal, démarrez le frontend :
+   `cd frontend`
+   `npm install`
+   `npm run dev`
+5. Créez un compte depuis l'écran d'inscription. L'API enregistre le compte dans la base `projet_devop`, collection `utilisateurs`. Le mot de passe est stocké sous forme de hash, jamais en clair. Les rôles du conseil et du personnel administratif restent attribués par un administrateur.
 
-Le portail authentifié propose 17 interfaces adaptées aux rôles enregistrés :
-
-- **Conseil de discipline (13)** : Tableau de bord, Signalements, Dossiers disciplinaires, Pièces jointes, Convocations, Séances conseil, Participations conseil, Votes, Décisions, Sanctions, Recours, Archives et Historiques dossiers.
-- **Responsable administratif (4)** : Vue générale du département, Justificatifs & seuils, Annuaire du département et Statistiques globales.
-
-Les listes, indicateurs, créations et mises à jour utilisent les collections MongoDB correspondantes. Les comptes `MEMBRE_CONSEIL` et `RESPONSABLE_DEPARTEMENT` voient les deux espaces; `ADMIN` peut également accéder aux deux. La connexion utilise les comptes de la collection `utilisateurs`.
-
-### Démarrage local
-
-1. Configurer `MONGODB_URI` vers la base `GestionAbsencesDiscipline` et définir un `JWT_SECRET` suffisamment long dans l'environnement du backend.
-2. Dans `backend/`, exécuter `npm install`, puis `npm run dev`.
-3. Dans `frontend/`, exécuter `npm install`, puis `npm run dev`.
-4. Ouvrir l'adresse Vite indiquée dans le terminal. En développement, `/api` est relayé vers `http://localhost:5000`.
-
-Les scripts de données de test MongoDB créent des comptes avec des empreintes de mot de passe fictives non utilisables pour se connecter. L'inscription API attribue uniquement le rôle `ETUDIANT`; un administrateur doit attribuer un rôle d'accès au portail (`MEMBRE_CONSEIL` ou `RESPONSABLE_DEPARTEMENT`) avant de pouvoir utiliser ces espaces.
+### Vérifier qu'un compte est enregistré
+Après une inscription réussie, dans un terminal exécutez :
+`mongosh "mongodb://127.0.0.1:27017/projet_devop" --eval 'db.utilisateurs.findOne({email:"votre.adresse@exemple.com"},{nom:1,prenom:1,email:1,roles:1})'`
+Le document doit afficher le même e-mail et un rôle par défaut `ETUDIANT`. Pour vérifier l'authentification, connectez-vous avec ces identifiants ; un e-mail/mot de passe incorrect doit être refusé.
 
 ## Organisation
 - `database/` : base de données.
