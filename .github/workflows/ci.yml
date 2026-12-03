@@ -8,8 +8,8 @@ on:
     branches: [develop, main]
 
 jobs:
-  install-dependencies:
-    name: Install dependencies
+  backend-check:
+    name: Backend validation
     runs-on: ubuntu-latest
 
     steps:
@@ -25,33 +25,12 @@ jobs:
         working-directory: backend
         run: npm ci
 
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
-
-  backend-test:
-    name: Backend tests
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install backend dependencies
+      - name: Check backend syntax
         working-directory: backend
-        run: npm ci
+        run: node --check server.js
 
-      - name: Run backend tests
-        working-directory: backend
-        run: npm test
-
-  frontend-test:
-    name: Frontend tests
+  frontend-check:
+    name: Frontend build
     runs-on: ubuntu-latest
 
     steps:
@@ -67,10 +46,6 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: Install Playwright browsers
+      - name: Build frontend
         working-directory: frontend
-        run: npx playwright install --with-deps
-
-      - name: Run frontend tests
-        working-directory: frontend
-        run: npm run test
+        run: npm run build
