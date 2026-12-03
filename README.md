@@ -10,15 +10,7 @@ La plateforme vise à faciliter la collaboration entre les étudiants, les ensei
 
 ## 🎯 2. Objectifs du projet
 
-- Digitaliser le suivi des présences, absences et retards.
-- Simplifier le dépôt et le traitement des justificatifs.
-- Automatiser les alertes selon des seuils d'absence configurables.
-- Centraliser les signalements et les dossiers disciplinaires.
-- Faciliter l'organisation des conseils de discipline.
-- Assurer le suivi des décisions, sanctions et recours.
-- Améliorer la transparence et la traçabilité des opérations administratives.
 
-## ✨ 3. Fonctionnalités principales
 
 ### 3.1. 📅 Module A — Gestion des absences
 
