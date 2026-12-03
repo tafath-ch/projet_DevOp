@@ -22,6 +22,7 @@ const userSchema = new mongoose.Schema({
   nom: { type: String, required: true, trim: true },
   prenom: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  typeCompte: { type: String, enum: ['ETUDIANT', 'CONSEIL_RESPONSABLE'] },
   motDePasseHash: { type: String, required: true, select: false },
   telephone: { type: String, default: null },
   roles: {
@@ -34,6 +35,8 @@ const userSchema = new mongoose.Schema({
   dateCreation: { type: Date, default: Date.now }
 }, { collection: 'utilisateurs', versionKey: false });
 const User = mongoose.models.User || mongoose.model('User', userSchema);
+const ConseilRespoUser = mongoose.models.ConseilRespoUser ||
+  mongoose.model('ConseilRespoUser', userSchema.clone(), 'conseil_respo');
 
 function databaseReady(res) {
   if (mongoose.connection.readyState === 1) return true;
@@ -70,31 +73,41 @@ function verifyToken(token) {
 
 app.post('/api/auth/register', async (req, res) => {
   if (!databaseReady(res)) return;
-  const { nom, prenom, email, telephone, motDePasse } = req.body;
+  const { nom, prenom, email, telephone, motDePasse, typeCompte = 'ETUDIANT' } = req.body;
   if (typeof nom !== 'string' || !nom.trim() ||
       typeof prenom !== 'string' || !prenom.trim() ||
       typeof email !== 'string' || !email.trim() ||
       typeof motDePasse !== 'string' || !motDePasse) {
     return res.status(400).json({ message: 'Veuillez remplir tous les champs obligatoires.' });
   }
+  if (!['ETUDIANT', 'CONSEIL_RESPONSABLE'].includes(typeCompte)) {
+    return res.status(400).json({ message: 'Type de compte non autorisé.' });
+  }
   if (typeof motDePasse !== 'string' || motDePasse.length < 8) {
     return res.status(400).json({ message: 'Le mot de passe doit contenir au moins 8 caractères.' });
   }
   try {
     const emailNormalise = email.trim().toLowerCase();
-    if (await User.exists({ email: emailNormalise })) {
+    if (await User.exists({ email: emailNormalise }) ||
+        await ConseilRespoUser.exists({ email: emailNormalise })) {
       return res.status(409).json({ message: 'Cette adresse e-mail est déjà utilisée.' });
     }
-    const user = await User.create({
+    const demandeConseilRespo = typeCompte === 'CONSEIL_RESPONSABLE';
+    const Account = demandeConseilRespo ? ConseilRespoUser : User;
+    const user = await Account.create({
       nom,
       prenom,
       email: emailNormalise,
       telephone: typeof telephone === 'string' ? telephone.trim() || null : null,
       motDePasseHash: await bcrypt.hash(motDePasse, 12),
-      roles: ['ETUDIANT']
+      typeCompte,
+      roles: demandeConseilRespo ? [] : ['ETUDIANT'],
+      actif: !demandeConseilRespo
     });
     return res.status(201).json({
-      message: 'Inscription réussie.',
+      message: demandeConseilRespo
+        ? 'Demande enregistrée dans conseil_respo. Un administrateur doit approuver votre compte avant la connexion.'
+        : 'Compte étudiant créé. Vous pouvez vous connecter.',
       utilisateur: { id: user._id.toString(), nom: user.nom, prenom: user.prenom, email: user.email, roles: user.roles }
     });
   } catch (error) {
@@ -111,9 +124,20 @@ app.post('/api/auth/login', async (req, res) => {
     return res.status(400).json({ message: 'Veuillez saisir votre e-mail et votre mot de passe.' });
   }
   try {
-    const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+motDePasseHash');
-    if (!user || !user.actif || !(await bcrypt.compare(motDePasse, user.motDePasseHash))) {
+    const emailNormalise = email.trim().toLowerCase();
+    const user = (await ConseilRespoUser.findOne({ email: emailNormalise }).select('+motDePasseHash')) ||
+      await User.findOne({ email: emailNormalise }).select('+motDePasseHash');
+    if (!user || !(await bcrypt.compare(motDePasse, user.motDePasseHash))) {
       return res.status(401).json({ message: 'E-mail ou mot de passe incorrect.' });
+    }
+    if (!user.actif) {
+      return res.status(403).json({
+        code: 'ACCOUNT_PENDING',
+        message: 'Votre compte est bien enregistré dans conseil_respo. Il sera accessible après validation par un administrateur.'
+      });
+    }
+    if (!user.roles?.length) {
+      return res.status(403).json({ message: 'Un administrateur doit attribuer votre rôle avant la connexion.' });
     }
     return res.status(200).json({
       token: createToken(user),
@@ -142,7 +166,8 @@ app.post('/api/auth/change-password', async (req, res) => {
   try {
     const payload = verifyToken(authorization.slice(7));
     if (!payload?.id) return res.status(401).json({ message: 'Session invalide ou expirée. Reconnectez-vous.' });
-    const user = await User.findById(payload.id).select('+motDePasseHash');
+    const user = (await ConseilRespoUser.findById(payload.id).select('+motDePasseHash')) ||
+      await User.findById(payload.id).select('+motDePasseHash');
     if (!user || !user.actif) return res.status(401).json({ message: 'Compte introuvable ou désactivé.' });
     if (!(await bcrypt.compare(motDePasseActuel, user.motDePasseHash))) {
       return res.status(401).json({ message: 'Le mot de passe actuel est incorrect.' });

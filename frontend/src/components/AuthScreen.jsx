@@ -11,7 +11,9 @@ async function sendRequest(path, body) {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.message || 'Une erreur est survenue.');
+    const error = new Error(data.message || 'Une erreur est survenue.');
+    error.code = data.code;
+    throw error;
   }
 
   return data;
@@ -54,15 +56,16 @@ export default function AuthScreen({ onAuthenticated, accessMessage }) {
     setLoading(true);
     try {
       if (mode === 'register') {
-        await sendRequest('register', {
+        const result = await sendRequest('register', {
           nom: form.nom,
           prenom: form.prenom,
           email: form.email,
           telephone: form.telephone,
+          typeCompte: 'CONSEIL_RESPONSABLE',
           motDePasse: form.motDePasse
         });
         setForm({ ...form, motDePasse: '', confirmation: '' });
-        setMessage('Compte créé. Connectez-vous avec vos identifiants. Le rôle d’accès au portail doit être attribué par un administrateur.');
+        setMessage(result.message);
         setMode('login');
       } else {
         const data = await sendRequest('login', {
@@ -72,7 +75,12 @@ export default function AuthScreen({ onAuthenticated, accessMessage }) {
         onAuthenticated(data);
       }
     } catch (requestError) {
-      setError(requestError.message);
+      if (requestError.code === 'ACCOUNT_PENDING') {
+        setMessage(requestError.message);
+        setForm((currentForm) => ({ ...currentForm, motDePasse: '' }));
+      } else {
+        setError(requestError.message);
+      }
     } finally {
       setLoading(false);
     }
@@ -107,6 +115,9 @@ export default function AuthScreen({ onAuthenticated, accessMessage }) {
         ) : (
           <form className="auth-form" onSubmit={submit}>
             {registering && <>
+              <label>Type de compte
+                <input value="Membre du conseil / Responsable" readOnly />
+              </label>
               <label>Nom<input name="nom" value={form.nom} onChange={update} autoComplete="family-name" required /></label>
               <label>Prénom<input name="prenom" value={form.prenom} onChange={update} autoComplete="given-name" required /></label>
             </>}
@@ -135,7 +146,7 @@ export default function AuthScreen({ onAuthenticated, accessMessage }) {
             </button>
           </p>
         )}
-        {registering && <p className="auth-role-note">Les comptes créés ici n’obtiennent pas automatiquement les droits du conseil ou du personnel administratif. L’administrateur doit attribuer ces rôles.</p>}
+        {registering && <p className="auth-role-note">Votre demande sera enregistrée dans conseil_respo. Un administrateur vérifiera votre demande, attribuera votre rôle exact et activera le compte.</p>}
         <footer className="auth-footer">Accès réservé aux comptes autorisés</footer>
       </section>
     </main>

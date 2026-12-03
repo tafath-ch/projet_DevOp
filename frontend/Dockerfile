@@ -4,6 +4,8 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+# Use Nginx's same-origin API proxy in the production image.
+ENV VITE_API_URL=/api
 RUN npm run build
 
 # ---- Stage 2: Serve with Nginx ----
