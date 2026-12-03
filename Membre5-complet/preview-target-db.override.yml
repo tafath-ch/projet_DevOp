@@ -1,0 +1,5 @@
+services:
+  backend:
+    environment:
+      MONGO_URI: mongodb://host.docker.internal:27017/GestionAbsencesDiscipline
+      MONGODB_URI: mongodb://host.docker.internal:27017/GestionAbsencesDiscipline
