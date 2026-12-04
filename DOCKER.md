@@ -4,7 +4,6 @@
 
 - [Docker](https://docs.docker.com/get-docker/) ≥ 24
 - [Docker Compose](https://docs.docker.com/compose/install/) ≥ 2 (inclus avec Docker Desktop)
-- Le service MongoDB Windows doit être installé et démarré.
 
 ## Lancer le projet
 
@@ -17,7 +16,7 @@ docker compose up --build
 |------------|------------------------------|-----------------------------------|
 | Frontend   | http://localhost              | Application React (Nginx)         |
 | Backend    | http://localhost:5000         | API Express                       |
-| MongoDB    | mongodb://127.0.0.1:27017/GestionAbsencesDiscipline | Service MongoDB Windows |
+| MongoDB    | mongodb://localhost:27017     | Base de données (accès direct)    |
 
 ## Arrêter le projet
 
@@ -25,19 +24,26 @@ docker compose up --build
 docker compose down
 ```
 
-## Architecture
+Pour supprimer aussi les données MongoDB :
+
+```bash
+docker compose down -v
+```
+
+## Architecture des conteneurs
 
 ```
-┌──────────────┐     ┌──────────────┐     ┌────────────────────────┐
-│   Frontend   │────▶│   Backend    │────▶│ MongoDB Windows        │
-│  (Nginx:80)  │/api │ (Express:5000)│     │ GestionAbsencesDiscipline │
-└──────────────┘     └──────────────┘     └────────────────────────┘
+┌──────────────┐     ┌──────────────┐     ┌──────────────┐
+│   Frontend   │────▶│   Backend    │────▶│   MongoDB    │
+│  (Nginx:80)  │/api │ (Express:5000)│     │  (27017)     │
+└──────────────┘     └──────────────┘     └──────────────┘
+      port 80             port 5000          volume persistant
 ```
 
 - Le frontend proxy les requêtes `/api/*` vers le backend via Nginx.
-- Le backend Docker se connecte au MongoDB Windows via `host.docker.internal`.
-- Les comptes du portail sont enregistrés dans la base `GestionAbsencesDiscipline`, collection `conseil_respo`.
-- Dans Compass, utilisez `mongodb://127.0.0.1:27017`.
+- Le backend se connecte à MongoDB via le réseau Docker interne (`mongodb://mongo:27017/devops_db`).
+- Les données MongoDB sont persistées dans un volume Docker (`mongo_data`).
+- Les scripts d'initialisation dans `database/mongodb/` sont exécutés automatiquement au premier démarrage de MongoDB.
 
 ## Variables d'environnement
 
@@ -45,7 +51,7 @@ docker compose down
 |-------------|----------|-------------------------------|----------------------------|
 | `NODE_ENV`  | backend  | `production`                  | Mode d'exécution           |
 | `PORT`      | backend  | `5000`                        | Port d'écoute du backend   |
-| `MONGO_URI` | backend  | `mongodb://host.docker.internal:27017/GestionAbsencesDiscipline` | URI de connexion MongoDB |
+| `MONGO_URI` | backend  | `mongodb://mongo:27017/devops_db` | URI de connexion MongoDB |
 
 ## Publication sur Docker Hub (CD)
 
@@ -56,4 +62,4 @@ Le workflow CD (`.github/workflows/cd.yml`) se chargera de :
 2. Les taguer (ex: `username/devops-frontend:latest`).
 3. Les publier via `docker login` avec les secrets GitHub `DOCKERHUB_USERNAME` et `DOCKERHUB_TOKEN`.
 
-> **Note :** MongoDB est fourni par le service Windows local et n'est pas conteneurisé dans cette configuration.
+> **Note :** L'image officielle `mongo:7` n'est pas publiée — seules nos images applicatives le sont.
