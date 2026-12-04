@@ -27,9 +27,9 @@ Application de gestion des absences des étudiants et de suivi des procédures d
 
 ## Lancer l'application en local (Windows)
 1. Démarrez le service MongoDB. Vérifiez la connexion avec :
-   `mongosh "mongodb://127.0.0.1:27017/GestionAbsencesDiscipline" --eval "db.runCommand({ping:1})"`
+   `mongosh "mongodb://127.0.0.1:27017/devops_db" --eval "db.runCommand({ping:1})"`
    Le résultat doit contenir `ok: 1`.
-2. Dans `backend`, copiez `.env.example` vers `.env`. Gardez l'URI locale proposée et remplacez `JWT_SECRET` par une longue valeur aléatoire. Le fichier `.env` est ignoré par Git.
+2. Depuis la racine du projet, copiez `.env.example` vers `backend/.env`. Gardez l'URI locale proposée et remplacez `JWT_SECRET` par une longue valeur aléatoire. Le fichier `.env` est ignoré par Git.
 3. Dans un terminal, démarrez l'API :
    `cd backend`
    `npm install`
@@ -39,15 +39,12 @@ Application de gestion des absences des étudiants et de suivi des procédures d
    `cd frontend`
    `npm install`
    `npm run dev`
-5. L'écran d'inscription propose le type fixe « Membre du conseil / Responsable ». La demande est enregistrée dans `conseil_respo` avec `actif: false` et sans rôle attribué. Après vérification, un administrateur choisit le rôle exact (`MEMBRE_CONSEIL` ou `RESPONSABLE_DEPARTEMENT`) dans MongoDB Compass, puis passe `actif` à `true`. Le mot de passe est stocké sous forme de hash, jamais en clair.
+5. Créez un compte depuis l'écran d'inscription. La demande est enregistrée dans la base `devops_db`, collection `conseil_respo`. Un administrateur doit approuver le compte et lui attribuer ses rôles avant la connexion. Le mot de passe est stocké sous forme de hash, jamais en clair.
 
 ### Vérifier qu'un compte est enregistré
-En lancement local, vérifiez une demande conseil/responsable dans `conseil_respo` :
-`mongosh "mongodb://127.0.0.1:27017/GestionAbsencesDiscipline" --eval 'db.conseil_respo.findOne({email:"votre.adresse@exemple.com"},{nom:1,prenom:1,email:1,roles:1,actif:1})'`
-La demande apparaît avec `actif: false` et un tableau `roles` vide; le compte ne peut se connecter qu'après attribution du rôle et activation.
-
-### Inscriptions avec Docker Compose
-Le backend Docker se connecte au service MongoDB Windows existant. Dans MongoDB Compass, connectez-vous à `mongodb://127.0.0.1:27017`, puis ouvrez `GestionAbsencesDiscipline` → `conseil_respo`. Les demandes créées par le formulaire y apparaissent avec `actif: false` et `roles: []`. Pour les approuver, attribuez le rôle vérifié (`MEMBRE_CONSEIL` ou `RESPONSABLE_DEPARTEMENT`), puis mettez `actif` à `true`.
+Après une inscription réussie, dans un terminal exécutez :
+`mongosh "mongodb://127.0.0.1:27017/devops_db" --eval 'db.conseil_respo.findOne({email:"votre.adresse@exemple.com"},{nom:1,prenom:1,email:1,roles:1,actif:1})'`
+Le document doit afficher le même e-mail, `actif: false` et un tableau `roles` vide. La connexion est possible après validation par un administrateur.
 
 ## Organisation
 - `database/` : base de données.

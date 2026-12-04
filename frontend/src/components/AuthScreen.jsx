@@ -8,6 +8,11 @@ async function sendRequest(path, body) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
   });
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(`Le serveur API a renvoyé une réponse inattendue (HTTP ${response.status}). Vérifiez que le backend est démarré.`);
+  }
+
   const data = await response.json();
 
   if (!response.ok) {
