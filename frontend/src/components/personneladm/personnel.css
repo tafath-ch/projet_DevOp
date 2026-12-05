@@ -1,0 +1,164 @@
+
+* {
+  box-sizing: border-box;
+}
+
+.personnel-layout {
+  display: flex;
+  min-height: 100vh;
+  background: #f4f6fb;
+  color: #1f2937;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Barre latérale */
+.personnel-sidebar {
+  width: 250px;
+  min-width: 250px;
+  background: #1e293b;
+  color: white;
+  padding: 25px 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.personnel-logo {
+  padding: 0 10px 25px;
+  border-bottom: 1px solid #334155;
+}
+
+.personnel-logo h2 {
+  font-size: 19px;
+  margin: 0 0 8px;
+}
+
+.personnel-logo p {
+  color: #94a3b8;
+  font-size: 13px;
+  margin: 0;
+}
+
+.personnel-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 25px;
+}
+
+.personnel-nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 12px;
+  border-radius: 8px;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+.personnel-nav a:hover {
+  background: #334155;
+  color: white;
+}
+
+.personnel-nav a.active {
+  background: #3b82f6;
+  color: white;
+  font-weight: 600;
+}
+
+.personnel-sidebar-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 18px 8px 0;
+  border-top: 1px solid #334155;
+}
+
+.personnel-sidebar-footer strong,
+.personnel-sidebar-footer small {
+  display: block;
+}
+
+.personnel-sidebar-footer strong {
+  font-size: 12px;
+}
+
+.personnel-sidebar-footer small {
+  color: #94a3b8;
+  margin-top: 5px;
+}
+
+/* Partie principale */
+.personnel-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.personnel-header {
+  background: white;
+  padding: 22px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.personnel-header h1 {
+  color: #1e293b;
+  font-size: 23px;
+  margin: 0 0 7px;
+}
+
+.personnel-header p {
+  color: #64748b;
+  font-size: 14px;
+  margin: 0;
+}
+
+.personnel-header-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: #eff6ff;
+  border-radius: 50%;
+  font-size: 20px;
+}
+
+.personnel-content {
+  padding: 30px;
+}
+
+/* Adaptation mobile */
+@media (max-width: 768px) {
+  .personnel-layout {
+    flex-direction: column;
+  }
+
+  .personnel-sidebar {
+    width: 100%;
+    min-width: 0;
+    padding: 15px;
+  }
+
+  .personnel-nav {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    margin-top: 15px;
+  }
+
+  .personnel-sidebar-footer {
+    display: none;
+  }
+
+  .personnel-header {
+    padding: 18px;
+  }
+
+  .personnel-content {
+    padding: 18px;
+  }
+}
