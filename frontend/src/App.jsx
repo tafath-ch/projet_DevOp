@@ -1,4 +1,3 @@
- 
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
@@ -6,6 +5,14 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AdminDashboard from "./pages/AdminDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
+
+import StudentLayout from "./components/student/StudentLayout";
+import StudentDashboard from "./pages/student/StudentDashboard";
+import StudentAbsences from "./pages/student/StudentAbsences";
+import JustifyAbsence from "./pages/student/JustifyAbsence";
+import StudentNotifications from "./pages/student/StudentNotifications";
+import StudentDiscipline from "./pages/student/StudentDiscipline";
+import StudentProfile from "./pages/student/StudentProfile";
 
 import "./App.css";
 
@@ -25,6 +32,22 @@ function App() {
                         </ProtectedRoute>
                     }
                 />
+
+                <Route
+                    path="/student"
+                    element={
+                        <ProtectedRoute roles={["ETUDIANT"]}>
+                            <StudentLayout />
+                        </ProtectedRoute>
+                    }
+                >
+                    <Route index element={<StudentDashboard />} />
+                    <Route path="absences" element={<StudentAbsences />} />
+                    <Route path="justify/:id" element={<JustifyAbsence />} />
+                    <Route path="notifications" element={<StudentNotifications />} />
+                    <Route path="discipline" element={<StudentDiscipline />} />
+                    <Route path="profile" element={<StudentProfile />} />
+                </Route>
 
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
