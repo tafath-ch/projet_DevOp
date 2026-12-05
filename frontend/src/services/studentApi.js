@@ -52,3 +52,5 @@ export const updateMyProfile = ({ telephone }) =>
 
 export const changeMyPassword = ({ currentPassword, newPassword }) =>
   request('/password', json('PUT', { currentPassword, newPassword }));
+
+export const getMySummary = () => request('/summary');
