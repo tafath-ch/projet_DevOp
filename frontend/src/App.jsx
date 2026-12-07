@@ -13,6 +13,8 @@ import JustifyAbsence from "./pages/student/JustifyAbsence";
 import StudentNotifications from "./pages/student/StudentNotifications";
 import StudentDiscipline from "./pages/student/StudentDiscipline";
 import StudentProfile from "./pages/student/StudentProfile";
+import PersonnelLayout from "./components/personneladm/PersonnelLayout";
+import PersonnelDashboard from "./pages/personneladm/PersonnelDashboard";
 
 import "./App.css";
 
@@ -41,6 +43,7 @@ function App() {
                         </ProtectedRoute>
                     }
                 >
+                    
                     <Route index element={<StudentDashboard />} />
                     <Route path="absences" element={<StudentAbsences />} />
                     <Route path="justify/:id" element={<JustifyAbsence />} />
@@ -48,6 +51,16 @@ function App() {
                     <Route path="discipline" element={<StudentDiscipline />} />
                     <Route path="profile" element={<StudentProfile />} />
                 </Route>
+                <Route
+                 path="/personneladm"
+                   element={
+                    <ProtectedRoute roles={["ADMIN"]}>
+                    <PersonnelLayout />
+             </ProtectedRoute>
+    }
+>
+    <Route index element={<PersonnelDashboard />} />
+</Route>
 
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
