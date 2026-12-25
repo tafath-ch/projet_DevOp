@@ -7,6 +7,7 @@ const Seuil = require('../models/Seuil');
 const Notification = require('../models/Notification');
 const Signalement = require('../models/Signalement');
 const User = require('../models/User');
+const { buildStatistiquesPdf } = require('../utils/pdfExport');
 
 const STATUTS_ABSENCE = ['PRESENT', 'ABSENT', 'RETARD', 'JUSTIFIE'];
 const NIVEAUX_GRAVITE = ['FAIBLE', 'MOYEN', 'ELEVE', 'CRITIQUE'];
@@ -25,10 +26,33 @@ const getEnseignantByUserId = async (userId) => {
 };
 
 /**
- * Calcule les statistiques d'absentéisme pour un enseignant donné.
+ * Calcule les statistiques d'absentéisme pour un enseignant donné,
+ * avec filtrage optionnel par période (dateDebut / dateFin).
  */
-const calculerStatistiquesEnseignant = async (enseignantId) => {
-    const seances = await Seance.find({ enseignantId })
+const calculerStatistiquesEnseignant = async (enseignantId, { dateDebut, dateFin } = {}) => {
+    const filtreSeance = { enseignantId };
+    if (dateDebut || dateFin) {
+        filtreSeance.date = {};
+        if (dateDebut) {
+            const dDebut = new Date(dateDebut);
+            if (!Number.isNaN(dDebut.getTime())) {
+                dDebut.setHours(0, 0, 0, 0);
+                filtreSeance.date.$gte = dDebut;
+            }
+        }
+        if (dateFin) {
+            const dFin = new Date(dateFin);
+            if (!Number.isNaN(dFin.getTime())) {
+                dFin.setHours(23, 59, 59, 999);
+                filtreSeance.date.$lte = dFin;
+            }
+        }
+        if (Object.keys(filtreSeance.date).length === 0) {
+            delete filtreSeance.date;
+        }
+    }
+
+    const seances = await Seance.find(filtreSeance)
         .populate('groupeId', 'code nom niveau')
         .populate('moduleId', 'code nom');
 
@@ -523,7 +547,8 @@ exports.getStatistiques = async (req, res) => {
             return res.status(404).json({ message: 'Profil enseignant introuvable.' });
         }
 
-        const stats = await calculerStatistiquesEnseignant(enseignant._id);
+        const { dateDebut, dateFin } = req.query;
+        const stats = await calculerStatistiquesEnseignant(enseignant._id, { dateDebut, dateFin });
         return res.status(200).json(stats);
     } catch (error) {
         console.error('Erreur getStatistiques :', error);
@@ -539,7 +564,8 @@ exports.exporterStatistiquesCsv = async (req, res) => {
             return res.status(404).json({ message: 'Profil enseignant introuvable.' });
         }
 
-        const stats = await calculerStatistiquesEnseignant(enseignant._id);
+        const { dateDebut, dateFin } = req.query;
+        const stats = await calculerStatistiquesEnseignant(enseignant._id, { dateDebut, dateFin });
         const lignes = [
             'Matricule;Nom;Prenom;Groupe;Module;Absences;Retards;Justifiees;TauxAbsenteisme(%);SeuilMax;SeuilDepasse'
         ];
@@ -565,6 +591,88 @@ exports.exporterStatistiquesCsv = async (req, res) => {
         return res.status(200).send('\uFEFF' + lignes.join('\n'));
     } catch (error) {
         console.error('Erreur exporterStatistiquesCsv :', error);
+        return res.status(500).json({ message: 'Erreur interne du serveur.' });
+    }
+};
+
+// GET /api/enseignant/statistiques/export-pdf
+exports.exporterStatistiquesPdf = async (req, res) => {
+    try {
+        const enseignant = await Enseignant.findOne({ userId: req.user.id })
+            .populate('userId', 'nom prenom email');
+        if (!enseignant) {
+            return res.status(404).json({ message: 'Profil enseignant introuvable.' });
+        }
+
+        const { dateDebut, dateFin } = req.query;
+        const stats = await calculerStatistiquesEnseignant(enseignant._id, { dateDebut, dateFin });
+        const enseignantNom = enseignant.userId
+            ? `${enseignant.userId.prenom || ''} ${enseignant.userId.nom || ''}`.trim()
+            : 'Enseignant';
+
+        let periode = 'Toutes les periodes';
+        if (dateDebut && dateFin) {
+            periode = `Du ${dateDebut} au ${dateFin}`;
+        } else if (dateDebut) {
+            periode = `A partir du ${dateDebut}`;
+        } else if (dateFin) {
+            periode = `Jusqu'au ${dateFin}`;
+        }
+
+        const pdfBuffer = buildStatistiquesPdf(stats, { enseignantNom, periode });
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', 'attachment; filename="statistiques-absences.pdf"');
+        return res.status(200).send(pdfBuffer);
+    } catch (error) {
+        console.error('Erreur exporterStatistiquesPdf :', error);
+        return res.status(500).json({ message: 'Erreur interne du serveur.' });
+    }
+};
+
+// GET /api/enseignant/notifications
+exports.getNotifications = async (req, res) => {
+    try {
+        const notifications = await Notification.find({ utilisateurId: req.user.id })
+            .sort({ dateCreation: -1 })
+            .limit(50);
+
+        return res.status(200).json(notifications);
+    } catch (error) {
+        console.error('Erreur getNotifications :', error);
+        return res.status(500).json({ message: 'Erreur interne du serveur.' });
+    }
+};
+
+// PATCH /api/enseignant/notifications/lire-tout
+exports.marquerToutesNotificationsLues = async (req, res) => {
+    try {
+        await Notification.updateMany(
+            { utilisateurId: req.user.id, lu: false },
+            { $set: { lu: true } }
+        );
+        return res.status(200).json({ message: 'Toutes les notifications ont été marquées comme lues.' });
+    } catch (error) {
+        console.error('Erreur marquerToutesNotificationsLues :', error);
+        return res.status(500).json({ message: 'Erreur interne du serveur.' });
+    }
+};
+
+// PATCH /api/enseignant/notifications/:notificationId/lire
+exports.marquerNotificationLue = async (req, res) => {
+    try {
+        const notification = await Notification.findOneAndUpdate(
+            { _id: req.params.notificationId, utilisateurId: req.user.id },
+            { $set: { lu: true } },
+            { new: true }
+        );
+
+        if (!notification) {
+            return res.status(404).json({ message: 'Notification introuvable.' });
+        }
+
+        return res.status(200).json(notification);
+    } catch (error) {
+        console.error('Erreur marquerNotificationLue :', error);
         return res.status(500).json({ message: 'Erreur interne du serveur.' });
     }
 };
