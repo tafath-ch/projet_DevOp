@@ -1,14 +1,16 @@
 const mongoose = require('mongoose');
+const { ObjectId } = mongoose.Schema.Types;
 
 const absenceSchema = new mongoose.Schema(
     {
         etudiantId: {
-            type: mongoose.Schema.Types.ObjectId,
+            type: ObjectId,
             ref: 'Etudiant',
-            required: true
+            required: true,
+            index: true
         },
         seanceId: {
-            type: mongoose.Schema.Types.ObjectId,
+            type: ObjectId,
             ref: 'Seance',
             required: true
         },
@@ -26,7 +28,7 @@ const absenceSchema = new mongoose.Schema(
             default: null
         },
         saisiPar: {
-            type: mongoose.Schema.Types.ObjectId,
+            type: ObjectId,
             ref: 'User',
             required: true
         },

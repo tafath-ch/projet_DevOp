@@ -19,7 +19,8 @@ const groupeSchema = new mongoose.Schema(
         },
         specialite: {
             type: String,
-            default: null
+            default: null,
+            trim: true
         },
         anneeUniversitaire: {
             type: String,

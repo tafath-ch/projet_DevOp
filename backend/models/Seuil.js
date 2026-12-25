@@ -1,14 +1,15 @@
 const mongoose = require('mongoose');
+const { ObjectId } = mongoose.Schema.Types;
 
 const seuilSchema = new mongoose.Schema(
     {
         groupeId: {
-            type: mongoose.Schema.Types.ObjectId,
+            type: ObjectId,
             ref: 'Groupe',
             required: true
         },
         moduleId: {
-            type: mongoose.Schema.Types.ObjectId,
+            type: ObjectId,
             ref: 'Module',
             required: true
         },
