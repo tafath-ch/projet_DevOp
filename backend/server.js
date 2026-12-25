@@ -1,13 +1,13 @@
-
 require('dotenv').config();
 
 const adminRoutes = require('./routes/adminRoutes');
 const enseignantRoutes = require('./routes/enseignantRoutes');
+const studentRoutes = require('./routes/studentRoutes');
+const authRoutes = require('./routes/authRoutes');
 const express = require('express');
 const cors = require('cors');
 
 const connectDB = require('./config/db');
-const authRoutes = require('./routes/authRoutes');
 
 const app = express();
 
@@ -29,9 +29,10 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// Routes d'authentification
+// Routes API
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/student', studentRoutes);
 app.use('/api/enseignant', enseignantRoutes);
 
 // Démarrage du serveur

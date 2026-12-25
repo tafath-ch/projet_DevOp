@@ -5,7 +5,8 @@ const notificationSchema = new mongoose.Schema(
         utilisateurId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'User',
-            required: true
+            required: true,
+            index: true
         },
         titre: {
             type: String,
@@ -20,7 +21,7 @@ const notificationSchema = new mongoose.Schema(
         type: {
             type: String,
             required: true,
-            default: 'ALERTE_SEUIL'
+            default: 'INFO'
         },
         lu: {
             type: Boolean,

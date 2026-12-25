@@ -1,24 +1,25 @@
 const mongoose = require('mongoose');
+const { ObjectId } = mongoose.Schema.Types;
 
 const seanceSchema = new mongoose.Schema(
     {
         emploiDuTempsId: {
-            type: mongoose.Schema.Types.ObjectId,
+            type: ObjectId,
             ref: 'EmploiDuTemps',
             required: true
         },
         groupeId: {
-            type: mongoose.Schema.Types.ObjectId,
+            type: ObjectId,
             ref: 'Groupe',
             required: true
         },
         moduleId: {
-            type: mongoose.Schema.Types.ObjectId,
+            type: ObjectId,
             ref: 'Module',
             required: true
         },
         enseignantId: {
-            type: mongoose.Schema.Types.ObjectId,
+            type: ObjectId,
             ref: 'Enseignant',
             required: true
         },
@@ -44,6 +45,7 @@ const seanceSchema = new mongoose.Schema(
         statut: {
             type: String,
             enum: ['PLANIFIEE', 'TERMINEE', 'ANNULEE'],
+            required: true,
             default: 'PLANIFIEE'
         }
     },

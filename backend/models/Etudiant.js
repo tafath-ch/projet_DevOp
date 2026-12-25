@@ -1,9 +1,10 @@
 const mongoose = require('mongoose');
+const { ObjectId } = mongoose.Schema.Types;
 
 const etudiantSchema = new mongoose.Schema(
     {
         userId: {
-            type: mongoose.Schema.Types.ObjectId,
+            type: ObjectId,
             ref: 'User',
             required: true,
             unique: true
@@ -11,6 +12,7 @@ const etudiantSchema = new mongoose.Schema(
         matricule: {
             type: String,
             required: true,
+            unique: true,
             trim: true
         },
         dateNaissance: {
@@ -28,7 +30,7 @@ const etudiantSchema = new mongoose.Schema(
             trim: true
         },
         groupeId: {
-            type: mongoose.Schema.Types.ObjectId,
+            type: ObjectId,
             ref: 'Groupe',
             required: true
         },
