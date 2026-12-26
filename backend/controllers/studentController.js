@@ -19,6 +19,7 @@ require('../models/Enseignant');
 require('../models/Groupe');
 
 const { UPLOAD_DIR } = require('../middleware/uploadMiddleware');
+const { calculerSyntheseSeuils, pireStatut } = require('../services/seuil');
 
 const STATUT_ABSENCE = {
     PRESENT: 'présent',
@@ -53,6 +54,44 @@ const supprimerFichier = (file) => {
 
 // Le token donne l'id de l'utilisateur ; la base référence l'étudiant (etudiants._id)
 const getEtudiant = (userId) => Etudiant.findOne({ userId });
+
+// --- Synthèse (tableau de bord)
+
+const getSummary = async (req, res) => {
+    try {
+        const etudiant = await getEtudiant(req.user.id);
+        const modules = etudiant ? await calculerSyntheseSeuils(etudiant) : [];
+
+        const [justificatifsEnAttente, notificationsNonLues] = await Promise.all([
+            etudiant
+                ? Justificatif.countDocuments({ etudiantId: etudiant._id, statut: 'EN_ATTENTE' })
+                : 0,
+            Notification.countDocuments({ utilisateurId: req.user.id, lu: false })
+        ]);
+
+        const somme = (cle) => modules.reduce((total, m) => total + m[cle], 0);
+        const nonJustifiees = somme('absencesNonJustifiees');
+        const justifiees = somme('absencesJustifiees');
+        const retards = somme('retards');
+
+        return res.json({
+            totaux: {
+                absences: nonJustifiees + justifiees + retards,
+                nonJustifiees,
+                justifiees,
+                retards
+            },
+            justificatifsEnAttente,
+            notificationsNonLues,
+            statutGlobal: pireStatut(modules.map((m) => m.statut)),
+            modulesDepasses: modules.filter((m) => m.statut === 'DEPASSE').length,
+            modulesEnAttention: modules.filter((m) => m.statut === 'ATTENTION').length,
+            modules
+        });
+    } catch (error) {
+        return erreurServeur(res, 'Erreur getSummary :', error);
+    }
+};
 
 // --- Absences
 
@@ -365,6 +404,7 @@ const changePassword = async (req, res) => {
 };
 
 module.exports = {
+    getSummary,
     getAbsences,
     submitJustification,
     getNotifications,
