@@ -1,79 +1,38 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getMySummary } from '../../services/studentApi';
-
-const LIBELLE = {
-  NORMAL: 'Normal',
-  ATTENTION: 'Attention',
-  DEPASSE: 'Seuil dépassé',
-  NON_DEFINI: 'Seuil non défini',
-};
-
-// On réutilise les styles de badge déjà existants
-const CLASSE_BADGE = {
-  NORMAL: 'justifié',
-  ATTENTION: 'retard',
-  DEPASSE: 'absent',
-  NON_DEFINI: 'présent',
-};
+import { getMyAbsences, SEUIL_ABSENCES } from '../../services/studentApi';
 
 export default function StudentDashboard() {
-  const [summary, setSummary] = useState(null);
-  const [error, setError] = useState('');
+  const [absences, setAbsences] = useState([]);
 
   useEffect(() => {
-    getMySummary()
-      .then(setSummary)
-      .catch((err) => setError(err.message));
+    getMyAbsences().then(setAbsences);
   }, []);
 
-  if (error) return <div className="alert danger">{error}</div>;
-  if (!summary) return <p>Chargement...</p>;
+  const unjustified = absences.filter((a) => a.status === 'absent' && a.justification?.state !== 'acceptée').length;
+  const pending = absences.filter((a) => a.justification?.state === 'en attente').length;
+  const remaining = Math.max(SEUIL_ABSENCES - unjustified, 0);
 
   return (
     <div>
       <h1>Tableau de bord</h1>
 
-      {summary.statutGlobal === 'DEPASSE' ? (
-        <div className="alert danger">
-          Seuil dépassé dans {summary.modulesDepasses} module(s) : un signalement peut être déclenché.
-        </div>
-      ) : summary.statutGlobal === 'ATTENTION' ? (
-        <div className="alert warning">
-          Attention : vous approchez du seuil d'absences dans {summary.modulesEnAttention} module(s).
-        </div>
+      {unjustified >= SEUIL_ABSENCES ? (
+        <div className="alert danger">Seuil dépassé : un signalement peut être déclenché.</div>
+      ) : unjustified >= SEUIL_ABSENCES - 1 ? (
+        <div className="alert warning">Attention : plus qu'une absence avant le seuil ({SEUIL_ABSENCES}).</div>
       ) : (
         <div className="alert info">Votre assiduité est correcte.</div>
       )}
 
       <div className="cards">
-        <div className="card"><div className="muted">Absences totales</div><div className="value">{summary.totaux.absences}</div></div>
-        <div className="card"><div className="muted">Non justifiées</div><div className="value">{summary.totaux.nonJustifiees}</div></div>
-        <div className="card"><div className="muted">Justificatifs en attente</div><div className="value">{summary.justificatifsEnAttente}</div></div>
-        <div className="card"><div className="muted">Notifications non lues</div><div className="value">{summary.notificationsNonLues}</div></div>
+        <div className="card"><div className="muted">Absences totales</div><div className="value">{absences.length}</div></div>
+        <div className="card"><div className="muted">Non justifiées</div><div className="value">{unjustified}</div></div>
+        <div className="card"><div className="muted">Justificatifs en attente</div><div className="value">{pending}</div></div>
+        <div className="card"><div className="muted">Avant le seuil</div><div className="value">{remaining}</div></div>
       </div>
 
-      <h2>Absences par module</h2>
-      <table className="table">
-        <thead>
-          <tr><th>Module</th><th>Non justifiées</th><th>Seuil</th><th>Statut</th></tr>
-        </thead>
-        <tbody>
-          {summary.modules.map((m) => (
-            <tr key={m.moduleId}>
-              <td>{m.nom}</td>
-              <td>{m.absencesNonJustifiees}</td>
-              <td>{m.seuil ?? '—'}</td>
-              <td><span className={`badge ${CLASSE_BADGE[m.statut]}`}>{LIBELLE[m.statut]}</span></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <div style={{ marginTop: 20, display: 'flex', gap: 10 }}>
-        <Link to="/student/absences" className="btn">Voir mes absences</Link>
-        <Link to="/student/notifications" className="btn secondary">Notifications</Link>
-      </div>
+      <Link to="/student/absences" className="btn">Voir mes absences</Link>
     </div>
   );
 }

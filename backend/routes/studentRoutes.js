@@ -6,7 +6,6 @@ const authorizeRoles = require('../middleware/roleMiddleware');
 const { uploadJustificatif } = require('../middleware/uploadMiddleware');
 
 const {
-    getSummary,
     getAbsences,
     submitJustification,
     getNotifications,
@@ -19,8 +18,6 @@ const {
 
 // Toutes les routes sont réservées aux étudiants connectés
 router.use(protect, authorizeRoles('ETUDIANT'));
-
-router.get('/summary', getSummary);
 
 router.get('/absences', getAbsences);
 router.post('/absences/:id/justification', uploadJustificatif, submitJustification);

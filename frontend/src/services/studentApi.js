@@ -1,3 +1,5 @@
+export const SEUIL_ABSENCES = 5;
+
 const API = 'http://localhost:5000/api/student';
 
 async function request(path, options = {}) {

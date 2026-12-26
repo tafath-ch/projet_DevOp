@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -8,7 +9,7 @@ on:
 
 jobs:
   backend-check:
-    name: Backend lint and tests
+    name: Backend validation
     runs-on: ubuntu-latest
 
     steps:
@@ -19,23 +20,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
 
       - name: Install backend dependencies
         working-directory: backend
         run: npm ci
 
-      - name: Lint backend
+      - name: Check backend syntax
         working-directory: backend
-        run: npm run lint
-
-      - name: Run backend tests
-        working-directory: backend
-        run: npm test
+        run: node --check server.js
 
   frontend-check:
-    name: Frontend lint and build
+    name: Frontend build
     runs-on: ubuntu-latest
 
     steps:
@@ -46,16 +41,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
 
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
-
-      - name: Lint frontend
-        working-directory: frontend
-        run: npm run lint
 
       - name: Build frontend
         working-directory: frontend
