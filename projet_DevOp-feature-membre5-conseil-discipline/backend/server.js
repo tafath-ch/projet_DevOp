@@ -193,5 +193,10 @@ app.get('/api/dossiers', (req, res) => {
   res.json({ message: 'Route dossiers prête. Prochaine étape : créer le modèle Mongoose.', data: [] });
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Backend démarré : http://localhost:${PORT}`));
+// Les tests importent l'application sans ouvrir le port.
+if (process.env.NODE_ENV !== 'test') {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => console.log(`Backend démarré : http://localhost:${PORT}`));
+}
+
+export default app;
