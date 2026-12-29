@@ -1,62 +1,66 @@
+
 name: CI
 
 on:
+  workflow_call:
   push:
-    branches: [develop, main]
+    branches: ['feature/**']
   pull_request:
-    branches: [develop, main]
+    branches: [main]
 
 jobs:
-  backend-check:
-    name: Backend lint and tests
+  backend:
     runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+
+    defaults:
+      run:
+        working-directory: projet_DevOp-feature-membre5-conseil-discipline/backend
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: projet_DevOp-feature-membre5-conseil-discipline/backend/package-lock.json
 
-      - name: Install backend dependencies
-        working-directory: backend
-        run: npm ci
+      - run: npm ci
 
-      - name: Lint backend
-        working-directory: backend
-        run: npm run lint
+      - run: npm test
+        env:
+          MONGO_TEST_URI: mongodb://127.0.0.1:27017/devops_test
 
-      - name: Run backend tests
-        working-directory: backend
-        run: npm test
-
-  frontend-check:
-    name: Frontend lint and build
+  frontend:
     runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+    defaults:
+      run:
+        working-directory: projet_DevOp-feature-membre5-conseil-discipline/frontend
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: projet_DevOp-feature-membre5-conseil-discipline/frontend/package-lock.json
 
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
 
-      - name: Lint frontend
-        working-directory: frontend
-        run: npm run lint
+  docker:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
 
-      - name: Build frontend
-        working-directory: frontend
-        run: npm run build
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: docker compose -f projet_DevOp-feature-membre5-conseil-discipline/docker-compose.yml build

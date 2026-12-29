@@ -1,3 +1,4 @@
+
 name: CD - Build & Push Docker Images
 
 on:
@@ -6,7 +7,11 @@ on:
       - main
 
 jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+
   build-and-push:
+    needs: tests
     name: Build and Push Frontend & Backend to Docker Hub
     runs-on: ubuntu-latest
 
@@ -26,8 +31,8 @@ jobs:
       - name: Build and push Backend image
         uses: docker/build-push-action@v6
         with:
-          context: ./backend
-          file: ./backend/Dockerfile
+          context: ./projet_DevOp-feature-membre5-conseil-discipline/backend
+          file: ./projet_DevOp-feature-membre5-conseil-discipline/backend/Dockerfile
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/backend:latest
@@ -38,8 +43,8 @@ jobs:
       - name: Build and push Frontend image
         uses: docker/build-push-action@v6
         with:
-          context: ./frontend
-          file: ./frontend/Dockerfile
+          context: ./projet_DevOp-feature-membre5-conseil-discipline/frontend
+          file: ./projet_DevOp-feature-membre5-conseil-discipline/frontend/Dockerfile
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/frontend:latest
