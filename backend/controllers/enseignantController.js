@@ -274,12 +274,35 @@ exports.creerSeance = async (req, res) => {
             });
         }
 
+        const dateParsed = new Date(date);
+        if (Number.isNaN(dateParsed.getTime())) {
+            return res.status(400).json({ message: 'Date de séance invalide.' });
+        }
+
+        const debutJour = new Date(dateParsed);
+        debutJour.setUTCHours(0, 0, 0, 0);
+        const finJour = new Date(dateParsed);
+        finJour.setUTCHours(23, 59, 59, 999);
+
+        const seanceExistante = await Seance.findOne({
+            emploiDuTempsId: emploi._id,
+            date: { $gte: debutJour, $lte: finJour }
+        });
+
+        if (seanceExistante) {
+            return res.status(200).json({
+                message: 'Une séance existe déjà pour ce créneau à cette date.',
+                seance: seanceExistante,
+                dejaExistante: true
+            });
+        }
+
         const seance = await Seance.create({
             emploiDuTempsId: emploi._id,
             groupeId: emploi.groupeId,
             moduleId: emploi.moduleId,
             enseignantId: enseignant._id,
-            date: new Date(date),
+            date: dateParsed,
             heureDebut: heureDebut || emploi.heureDebut,
             heureFin: heureFin || emploi.heureFin,
             salle: salle || emploi.salle,
@@ -288,10 +311,46 @@ exports.creerSeance = async (req, res) => {
 
         return res.status(201).json({
             message: 'Séance créée avec succès.',
-            seance
+            seance,
+            dejaExistante: false
         });
     } catch (error) {
         console.error('Erreur creerSeance :', error);
+        return res.status(500).json({ message: 'Erreur interne du serveur.' });
+    }
+};
+
+// PATCH /api/enseignant/seances/:seanceId/statut
+exports.updateStatutSeance = async (req, res) => {
+    try {
+        const enseignant = await getEnseignantByUserId(req.user.id);
+        if (!enseignant) {
+            return res.status(404).json({ message: 'Profil enseignant introuvable.' });
+        }
+
+        const { statut } = req.body;
+        if (!['PLANIFIEE', 'TERMINEE', 'ANNULEE'].includes(statut)) {
+            return res.status(400).json({ message: 'Statut invalide (PLANIFIEE, TERMINEE, ANNULEE).' });
+        }
+
+        const seance = await Seance.findById(req.params.seanceId);
+        if (!seance) {
+            return res.status(404).json({ message: 'Séance introuvable.' });
+        }
+
+        if (seance.enseignantId.toString() !== enseignant._id.toString()) {
+            return res.status(403).json({ message: 'Accès interdit à cette séance.' });
+        }
+
+        seance.statut = statut;
+        await seance.save();
+
+        return res.status(200).json({
+            message: statut === 'ANNULEE' ? 'Séance annulée.' : `Statut mis à jour : ${statut}.`,
+            seance
+        });
+    } catch (error) {
+        console.error('Erreur updateStatutSeance :', error);
         return res.status(500).json({ message: 'Erreur interne du serveur.' });
     }
 };
@@ -495,6 +554,16 @@ exports.saisirAbsences = async (req, res) => {
                             utilisateurId: admin._id,
                             titre: `Seuil d'absences dépassé - ${nomComplet}`,
                             message: `L'étudiant ${nomComplet} (${etudiant?.matricule || 'N/A'}) a atteint ${totalAbsences}/${seuilMax} absences en ${moduleLabel}.`,
+                            type: 'ALERTE_SEUIL'
+                        });
+                    }
+
+                    // Notification persistée à l'enseignant
+                    if (req.user?.id) {
+                        await Notification.create({
+                            utilisateurId: req.user.id,
+                            titre: `Alerte seuil - ${nomComplet} (${moduleLabel})`,
+                            message: `${nomComplet} (${etudiant?.matricule || 'N/A'}) a atteint ${totalAbsences}/${seuilMax} absences en ${moduleLabel}.`,
                             type: 'ALERTE_SEUIL'
                         });
                     }
@@ -747,13 +816,30 @@ exports.creerSignalement = async (req, res) => {
             return res.status(404).json({ message: 'Étudiant introuvable.' });
         }
 
+        const piecesManuelles = Array.isArray(piecesJointes)
+            ? piecesJointes
+            : typeof piecesJointes === 'string' && piecesJointes.trim()
+                ? (() => {
+                    try {
+                        const parsed = JSON.parse(piecesJointes);
+                        return Array.isArray(parsed) ? parsed : [piecesJointes.trim()];
+                    } catch {
+                        return [piecesJointes.trim()];
+                    }
+                })()
+                : [];
+
+        const fichiersUploades = Array.isArray(req.files)
+            ? req.files.map((f) => f.filename)
+            : [];
+
         const signalement = await Signalement.create({
             etudiantId,
             signalePar: req.user.id,
             motif: motif.trim(),
             description: description.trim(),
             niveauGravite,
-            piecesJointes: Array.isArray(piecesJointes) ? piecesJointes : []
+            piecesJointes: [...piecesManuelles, ...fichiersUploades]
         });
 
         return res.status(201).json({

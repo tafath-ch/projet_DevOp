@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { parseStoredUser } from "../utils/authUtils";
 import "./EnseignantDashboard.css";
 
-const API_BASE = "http://localhost:5000/api/enseignant";
+const API_ORIGIN = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_BASE = `${API_ORIGIN}/api/enseignant`;
 const STATUTS_APPEL = ["PRESENT", "ABSENT", "RETARD", "JUSTIFIE"];
 
 const VUE_LABELS = {
@@ -67,6 +68,7 @@ function EnseignantDashboard() {
   const [sigDescription, setSigDescription] = useState("");
   const [sigGravite, setSigGravite] = useState("MOYEN");
   const [sigPiecesJointes, setSigPiecesJointes] = useState([]);
+  const [sigFichiers, setSigFichiers] = useState([]);
   const [nouvellePieceRef, setNouvellePieceRef] = useState("");
 
   const utilisateur = parseStoredUser(
@@ -171,7 +173,34 @@ function EnseignantDashboard() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Impossible de créer la séance.");
 
-      setMessage("Séance créée avec succès. Vous pouvez maintenant faire l'appel.");
+      if (data.dejaExistante) {
+        setMessage("Cette séance existait déjà pour cette date — ouverture de la feuille d'appel.");
+        await chargerDonneesInitiales();
+        await ouvrirAppelSeance(data.seance);
+      } else {
+        setMessage("Séance créée avec succès. Vous pouvez maintenant faire l'appel.");
+        await chargerDonneesInitiales();
+      }
+    } catch (err) {
+      setErreur(err.message);
+    }
+  };
+
+  const handleChangerStatutSeance = async (seanceId, nouveauStatut) => {
+    setErreur("");
+    setMessage("");
+    try {
+      const response = await fetch(`${API_BASE}/seances/${seanceId}/statut`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ statut: nouveauStatut })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Impossible de modifier le statut.");
+      setMessage(data.message);
       await chargerDonneesInitiales();
     } catch (err) {
       setErreur(err.message);
@@ -329,13 +358,16 @@ function EnseignantDashboard() {
     changerOnglet("signalements");
   };
 
-  // Gestion des pièces jointes (fichiers + références/liens)
+  // Gestion des pièces jointes (vrais fichiers uploadés + références/liens)
   const handleAjoutFichiers = (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
-    const nouveauxNoms = files.map((f) => f.name);
-    setSigPiecesJointes((prev) => [...new Set([...prev, ...nouveauxNoms])]);
+    setSigFichiers((prev) => [...prev, ...files].slice(0, 5));
     e.target.value = "";
+  };
+
+  const handleRetirerFichier = (index) => {
+    setSigFichiers((prev) => prev.filter((_, idx) => idx !== index));
   };
 
   const handleAjouterPieceRef = () => {
@@ -354,19 +386,20 @@ function EnseignantDashboard() {
     setErreur("");
     setMessage("");
     try {
+      const formData = new FormData();
+      formData.append("etudiantId", sigEtudiantId);
+      formData.append("motif", sigMotif);
+      formData.append("description", sigDescription);
+      formData.append("niveauGravite", sigGravite);
+      formData.append("piecesJointes", JSON.stringify(sigPiecesJointes));
+      sigFichiers.forEach((file) => formData.append("fichiers", file));
+
       const response = await fetch(`${API_BASE}/signalements`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
           Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify({
-          etudiantId: sigEtudiantId,
-          motif: sigMotif,
-          description: sigDescription,
-          niveauGravite: sigGravite,
-          piecesJointes: sigPiecesJointes
-        })
+        body: formData
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Erreur lors du signalement.");
@@ -375,6 +408,7 @@ function EnseignantDashboard() {
       setSigMotif("");
       setSigDescription("");
       setSigPiecesJointes([]);
+      setSigFichiers([]);
       setNouvellePieceRef("");
       await chargerDonneesInitiales();
     } catch (err) {
@@ -1064,18 +1098,36 @@ function EnseignantDashboard() {
                                 <td>{s.groupeId?.code}</td>
                                 <td>{s.salle}</td>
                                 <td>
-                                  <span className={`statut-badge ${s.statut === "TERMINEE" ? "statut-ok" : "statut-warn"}`}>
+                                  <span className={`statut-badge ${s.statut === "TERMINEE" ? "statut-ok" : s.statut === "ANNULEE" ? "statut-danger" : "statut-warn"}`}>
                                     {s.statut}
                                   </span>
                                 </td>
                                 <td>
-                                  <button
-                                    type="button"
-                                    className={s.statut === "TERMINEE" ? "btn-secondary" : "btn-amber"}
-                                    onClick={() => ouvrirAppelSeance(s)}
-                                  >
-                                    Faire l'appel
-                                  </button>
+                                  <div className="btn-group-inline">
+                                    {s.statut !== "ANNULEE" && (
+                                      <button
+                                        type="button"
+                                        className={s.statut === "TERMINEE" ? "btn-secondary" : "btn-amber"}
+                                        onClick={() => ouvrirAppelSeance(s)}
+                                      >
+                                        Faire l'appel
+                                      </button>
+                                    )}
+                                    {s.statut !== "TERMINEE" && (
+                                      <button
+                                        type="button"
+                                        className={s.statut === "ANNULEE" ? "btn-secondary" : "btn-danger-outline"}
+                                        onClick={() =>
+                                          handleChangerStatutSeance(
+                                            s._id,
+                                            s.statut === "ANNULEE" ? "PLANIFIEE" : "ANNULEE"
+                                          )
+                                        }
+                                      >
+                                        {s.statut === "ANNULEE" ? "Rétablir" : "Annuler"}
+                                      </button>
+                                    )}
+                                  </div>
                                 </td>
                               </tr>
                             ))}
@@ -1532,8 +1584,20 @@ function EnseignantDashboard() {
                           </button>
                         </div>
 
-                        {sigPiecesJointes.length > 0 && (
+                        {(sigFichiers.length > 0 || sigPiecesJointes.length > 0) && (
                           <div className="attachment-chips">
+                            {sigFichiers.map((file, idx) => (
+                              <span key={`${file.name}-${idx}`} className="attachment-chip">
+                                📄 {file.name}
+                                <button
+                                  type="button"
+                                  onClick={() => handleRetirerFichier(idx)}
+                                  aria-label={`Retirer ${file.name}`}
+                                >
+                                  ×
+                                </button>
+                              </span>
+                            ))}
                             {sigPiecesJointes.map((pj) => (
                               <span key={pj} className="attachment-chip">
                                 📎 {pj}

@@ -72,6 +72,7 @@ describe('Contrôleur enseignantController', () => {
             })
         }));
         restorers.push(stubProperties(Seance, {
+            findOne: async () => null,
             create: async (payload) => ({ _id: 'sea1', ...payload })
         }));
 
@@ -187,7 +188,7 @@ describe('Contrôleur enseignantController', () => {
         assert.equal(res.body.alertesSeuil.length, 1);
         assert.equal(res.body.alertesSeuil[0].totalAbsences, 3);
         assert.equal(res.body.alertesSeuil[0].signalementAuto, true);
-        assert.equal(notificationsCreees.length, 2); // 1 étudiant + 1 admin
+        assert.equal(notificationsCreees.length, 3); // 1 étudiant + 1 admin + 1 enseignant
         assert.equal(signalementsCrees.length, 1);
         assert.equal(signalementsCrees[0].niveauGravite, 'ELEVE');
     });

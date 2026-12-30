@@ -3,11 +3,13 @@ const router = express.Router();
 
 const protect = require('../middleware/authMiddleware');
 const authorizeRoles = require('../middleware/roleMiddleware');
+const { uploadPiecesJointes } = require('../middleware/uploadMiddleware');
 const {
     getProfil,
     getEmploisDuTemps,
     getSeances,
     creerSeance,
+    updateStatutSeance,
     getEtudiantsSeance,
     saisirAbsences,
     getStatistiques,
@@ -27,6 +29,7 @@ router.get('/profil', getProfil);
 router.get('/emplois-du-temps', getEmploisDuTemps);
 router.get('/seances', getSeances);
 router.post('/seances', creerSeance);
+router.patch('/seances/:seanceId/statut', updateStatutSeance);
 router.get('/seances/:seanceId/etudiants', getEtudiantsSeance);
 router.post('/seances/:seanceId/absences', saisirAbsences);
 router.get('/statistiques', getStatistiques);
@@ -37,6 +40,6 @@ router.get('/notifications', getNotifications);
 router.patch('/notifications/lire-tout', marquerToutesNotificationsLues);
 router.patch('/notifications/:notificationId/lire', marquerNotificationLue);
 router.get('/signalements', getSignalements);
-router.post('/signalements', creerSignalement);
+router.post('/signalements', uploadPiecesJointes, creerSignalement);
 
 module.exports = router;
