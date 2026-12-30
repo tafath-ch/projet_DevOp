@@ -51,6 +51,10 @@ function Login() {
 
       if (roles.includes("ADMIN")) {
         navigate("/admin");
+      } else if (roles.includes("PERSONNEL_ADMINISTRATIF")) {
+        navigate("/personneladm");
+      } else if (roles.includes("ENSEIGNANT")) {
+        navigate("/enseignant");
       } else if (roles.includes("ETUDIANT")) {
         navigate("/student");
       } else {

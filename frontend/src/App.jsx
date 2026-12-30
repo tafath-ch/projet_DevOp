@@ -62,15 +62,15 @@ function App() {
                     <Route path="profile" element={<StudentProfile />} />
                 </Route>
                 <Route
-                 path="/personneladm"
-                   element={
-                    <ProtectedRoute roles={["ADMIN"]}>
-                    <PersonnelLayout />
-             </ProtectedRoute>
-    }
->
-    <Route index element={<PersonnelDashboard />} />
-</Route>
+                    path="/personneladm"
+                    element={
+                        <ProtectedRoute roles={["PERSONNEL_ADMINISTRATIF", "ADMIN"]}>
+                            <PersonnelLayout />
+                        </ProtectedRoute>
+                    }
+                >
+                    <Route index element={<PersonnelDashboard />} />
+                </Route>
 
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
