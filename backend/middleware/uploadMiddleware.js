@@ -35,4 +35,15 @@ const uploadJustificatif = (req, res, next) => {
     });
 };
 
-module.exports = { uploadJustificatif, UPLOAD_DIR };
+// Upload multiple de pièces jointes (signalements disciplinaires)
+const uploadPiecesJointes = (req, res, next) => {
+    upload.array('fichiers', 5)(req, res, (err) => {
+        if (!err) return next();
+        const message = err.code === 'LIMIT_FILE_SIZE'
+            ? 'Fichier trop volumineux (2 Mo maximum par fichier).'
+            : err.message;
+        return res.status(400).json({ message });
+    });
+};
+
+module.exports = { uploadJustificatif, uploadPiecesJointes, UPLOAD_DIR };

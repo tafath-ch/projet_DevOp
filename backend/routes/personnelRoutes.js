@@ -1,0 +1,57 @@
+const express = require('express');
+const router = express.Router();
+
+const protect = require('../middleware/authMiddleware');
+const authorizeRoles = require('../middleware/roleMiddleware');
+const {
+    getGroupes,
+    createGroupe,
+    updateGroupe,
+    deleteGroupe,
+    getModules,
+    createModule,
+    updateModule,
+    deleteModule,
+    getEtudiants,
+    createEtudiant,
+    updateEtudiant,
+    deleteEtudiant,
+    getEnseignants,
+    createEnseignant,
+    getEmploisDuTemps,
+    createEmploiDuTemps,
+    updateEmploiDuTemps,
+    deleteEmploiDuTemps
+} = require('../controllers/personnelController');
+
+router.use(protect, authorizeRoles('PERSONNEL_ADMINISTRATIF', 'ADMIN'));
+
+// Groupes
+router.get('/groupes', getGroupes);
+router.post('/groupes', createGroupe);
+router.put('/groupes/:id', updateGroupe);
+router.delete('/groupes/:id', deleteGroupe);
+
+// Modules
+router.get('/modules', getModules);
+router.post('/modules', createModule);
+router.put('/modules/:id', updateModule);
+router.delete('/modules/:id', deleteModule);
+
+// Étudiants
+router.get('/etudiants', getEtudiants);
+router.post('/etudiants', createEtudiant);
+router.put('/etudiants/:id', updateEtudiant);
+router.delete('/etudiants/:id', deleteEtudiant);
+
+// Enseignants
+router.get('/enseignants', getEnseignants);
+router.post('/enseignants', createEnseignant);
+
+// Emplois du temps (modèle hebdomadaire réutilisé chaque semaine)
+router.get('/emplois-du-temps', getEmploisDuTemps);
+router.post('/emplois-du-temps', createEmploiDuTemps);
+router.put('/emplois-du-temps/:id', updateEmploiDuTemps);
+router.delete('/emplois-du-temps/:id', deleteEmploiDuTemps);
+
+module.exports = router;

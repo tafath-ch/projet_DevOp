@@ -1,9 +1,11 @@
-const adminRoutes = require('./routes/adminRoutes');
 const express = require('express');
 const cors = require('cors');
 
 const authRoutes = require('./routes/authRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 const studentRoutes = require('./routes/studentRoutes');
+const enseignantRoutes = require('./routes/enseignantRoutes');
+const personnelRoutes = require('./routes/personnelRoutes');
 
 const app = express();
 
@@ -25,9 +27,11 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// Routes d'authentification
+// Routes API
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/student', studentRoutes);
+app.use('/api/enseignant', enseignantRoutes);
+app.use('/api/personnel', personnelRoutes);
 
 module.exports = app;

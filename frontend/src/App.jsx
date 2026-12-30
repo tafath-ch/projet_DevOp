@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AdminDashboard from "./pages/AdminDashboard";
+import EnseignantDashboard from "./pages/EnseignantDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import StudentLayout from "./components/student/StudentLayout";
@@ -13,6 +14,9 @@ import JustifyAbsence from "./pages/student/JustifyAbsence";
 import StudentNotifications from "./pages/student/StudentNotifications";
 import StudentDiscipline from "./pages/student/StudentDiscipline";
 import StudentProfile from "./pages/student/StudentProfile";
+import PersonnelLayout from "./components/personneladm/PersonnelLayout";
+import PersonnelDashboard from "./pages/personneladm/PersonnelDashboard";
+import PersonnelReferentiels from "./pages/personneladm/PersonnelReferentiels";
 
 import "./App.css";
 
@@ -34,6 +38,15 @@ function App() {
                 />
 
                 <Route
+                    path="/enseignant"
+                    element={
+                        <ProtectedRoute roles={["ENSEIGNANT"]}>
+                            <EnseignantDashboard />
+                        </ProtectedRoute>
+                    }
+                />
+
+                <Route
                     path="/student"
                     element={
                         <ProtectedRoute roles={["ETUDIANT"]}>
@@ -41,12 +54,24 @@ function App() {
                         </ProtectedRoute>
                     }
                 >
+                    
                     <Route index element={<StudentDashboard />} />
                     <Route path="absences" element={<StudentAbsences />} />
                     <Route path="justify/:id" element={<JustifyAbsence />} />
                     <Route path="notifications" element={<StudentNotifications />} />
                     <Route path="discipline" element={<StudentDiscipline />} />
                     <Route path="profile" element={<StudentProfile />} />
+                </Route>
+                <Route
+                    path="/personneladm"
+                    element={
+                        <ProtectedRoute roles={["PERSONNEL_ADMINISTRATIF", "ADMIN"]}>
+                            <PersonnelLayout />
+                        </ProtectedRoute>
+                    }
+                >
+                    <Route index element={<PersonnelDashboard />} />
+                    <Route path="referentiels" element={<PersonnelReferentiels />} />
                 </Route>
 
                 <Route path="*" element={<Navigate to="/" replace />} />
