@@ -16,6 +16,7 @@ import StudentDiscipline from "./pages/student/StudentDiscipline";
 import StudentProfile from "./pages/student/StudentProfile";
 import PersonnelLayout from "./components/personneladm/PersonnelLayout";
 import PersonnelDashboard from "./pages/personneladm/PersonnelDashboard";
+import PersonnelReferentiels from "./pages/personneladm/PersonnelReferentiels";
 
 import "./App.css";
 
@@ -70,6 +71,7 @@ function App() {
                     }
                 >
                     <Route index element={<PersonnelDashboard />} />
+                    <Route path="referentiels" element={<PersonnelReferentiels />} />
                 </Route>
 
                 <Route path="*" element={<Navigate to="/" replace />} />

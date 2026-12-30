@@ -2,6 +2,7 @@ require('dotenv').config();
 
 const adminRoutes = require('./routes/adminRoutes');
 const enseignantRoutes = require('./routes/enseignantRoutes');
+const personnelRoutes = require('./routes/personnelRoutes');
 const studentRoutes = require('./routes/studentRoutes');
 const authRoutes = require('./routes/authRoutes');
 const express = require('express');
@@ -34,6 +35,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/student', studentRoutes);
 app.use('/api/enseignant', enseignantRoutes);
+app.use('/api/personnel', personnelRoutes);
 
 // Démarrage du serveur
 const PORT = process.env.PORT || 5000;
