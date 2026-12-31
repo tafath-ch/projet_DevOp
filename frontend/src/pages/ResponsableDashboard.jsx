@@ -50,6 +50,10 @@ function ResponsableDashboard() {
   const [filtreEmpEnseignant, setFiltreEmpEnseignant] = useState("");
   const [filtreEmpJour, setFiltreEmpJour] = useState("");
 
+  // Filtres groupes & étudiants
+  const [filtreEtuGroupe, setFiltreEtuGroupe] = useState("");
+  const [filtreEtuNiveau, setFiltreEtuNiveau] = useState("");
+
   const utilisateur = parseStoredUser(
     typeof localStorage !== "undefined" ? localStorage.getItem("utilisateur") : null
   );
@@ -178,15 +182,25 @@ function ResponsableDashboard() {
   const nbNotifsNonLues = notifications.filter((n) => !n.lu).length;
   const terme = recherche.trim().toLowerCase();
 
+  const niveauxDisponibles = useMemo(() => {
+    const set = new Set();
+    (referentiels.etudiants || []).forEach((e) => {
+      if (e.niveau) set.add(e.niveau);
+    });
+    return Array.from(set).sort();
+  }, [referentiels.etudiants]);
+
   const etudiantsFiltres = useMemo(() => {
     const list = referentiels.etudiants || [];
-    if (!terme) return list;
-    return list.filter((e) =>
-      `${e.matricule || ""} ${e.userId?.prenom || ""} ${e.userId?.nom || ""} ${e.groupeId?.code || ""}`
+    return list.filter((e) => {
+      if (filtreEtuGroupe && e.groupeId?._id !== filtreEtuGroupe) return false;
+      if (filtreEtuNiveau && e.niveau !== filtreEtuNiveau) return false;
+      if (!terme) return true;
+      return `${e.matricule || ""} ${e.userId?.prenom || ""} ${e.userId?.nom || ""} ${e.userId?.email || ""} ${e.groupeId?.code || ""}`
         .toLowerCase()
-        .includes(terme)
-    );
-  }, [referentiels.etudiants, terme]);
+        .includes(terme);
+    });
+  }, [referentiels.etudiants, terme, filtreEtuGroupe, filtreEtuNiveau]);
 
   const JOURS_ORDRE = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Samedi"];
 
@@ -541,6 +555,53 @@ function ResponsableDashboard() {
                       </p>
                     </div>
                   </div>
+
+                  <div className="filter-bar">
+                    <div className="form-field">
+                      <label htmlFor="filtreEtuGroupe">Groupe</label>
+                      <select
+                        id="filtreEtuGroupe"
+                        value={filtreEtuGroupe}
+                        onChange={(e) => setFiltreEtuGroupe(e.target.value)}
+                      >
+                        <option value="">Tous les groupes</option>
+                        {referentiels.groupes.map((g) => (
+                          <option key={g._id} value={g._id}>{g.code} - {g.nom}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="form-field">
+                      <label htmlFor="filtreEtuNiveau">Niveau</label>
+                      <select
+                        id="filtreEtuNiveau"
+                        value={filtreEtuNiveau}
+                        onChange={(e) => setFiltreEtuNiveau(e.target.value)}
+                      >
+                        <option value="">Tous les niveaux</option>
+                        {niveauxDisponibles.map((n) => (
+                          <option key={n} value={n}>{n}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {(filtreEtuGroupe || filtreEtuNiveau) && (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => {
+                          setFiltreEtuGroupe("");
+                          setFiltreEtuNiveau("");
+                        }}
+                      >
+                        Réinitialiser
+                      </button>
+                    )}
+                  </div>
+
+                  {etudiantsFiltres.length === 0 ? (
+                    <p className="panel-subtitle">Aucun étudiant ne correspond à ces filtres.</p>
+                  ) : (
                   <div className="table-responsive">
                     <table className="data-table">
                       <thead><tr><th>Matricule</th><th>Étudiant</th><th>Email</th><th>Niveau</th><th>Groupe</th></tr></thead>
@@ -557,6 +618,7 @@ function ResponsableDashboard() {
                       </tbody>
                     </table>
                   </div>
+                  )}
                 </section>
               )}
 
