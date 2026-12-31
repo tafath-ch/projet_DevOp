@@ -236,4 +236,84 @@ describe('Contrôleur enseignantController', () => {
         assert.equal(res.statusCode, 400);
         assert.match(res.body.message, /gravité invalide/i);
     });
+
+    it('changerMotDePasse rejette un nouveau mot de passe trop court (400)', async () => {
+        const req = createMockReq({
+            user: { id: 'u_ens1', roles: ['ENSEIGNANT'] },
+            body: {
+                motDePasseActuel: 'Test1234!',
+                nouveauMotDePasse: 'abc',
+                confirmationMotDePasse: 'abc'
+            }
+        });
+        const res = createMockRes();
+
+        await enseignantController.changerMotDePasse(req, res);
+
+        assert.equal(res.statusCode, 400);
+        assert.match(res.body.message, /8 caractères/i);
+    });
+
+    it('changerMotDePasse rejette si le mot de passe actuel est incorrect (401)', async () => {
+        const bcrypt = require('bcryptjs');
+        const hashActuel = bcrypt.hashSync('Test1234!', 10);
+
+        restorers.push(stubProperties(User, {
+            findById: () => ({
+                select: async () => ({
+                    _id: 'u_ens1',
+                    motDePasseHash: hashActuel,
+                    save: async () => {}
+                })
+            })
+        }));
+
+        const req = createMockReq({
+            user: { id: 'u_ens1', roles: ['ENSEIGNANT'] },
+            body: {
+                motDePasseActuel: 'MauvaisMdp!',
+                nouveauMotDePasse: 'NouveauMdp123!',
+                confirmationMotDePasse: 'NouveauMdp123!'
+            }
+        });
+        const res = createMockRes();
+
+        await enseignantController.changerMotDePasse(req, res);
+
+        assert.equal(res.statusCode, 401);
+        assert.match(res.body.message, /incorrect/i);
+    });
+
+    it('changerMotDePasse met à jour le mot de passe lorsque tout est valide (200)', async () => {
+        const bcrypt = require('bcryptjs');
+        const hashActuel = bcrypt.hashSync('Test1234!', 10);
+        let saved = false;
+        const fakeUser = {
+            _id: 'u_ens1',
+            motDePasseHash: hashActuel,
+            save: async () => { saved = true; }
+        };
+
+        restorers.push(stubProperties(User, {
+            findById: () => ({
+                select: async () => fakeUser
+            })
+        }));
+
+        const req = createMockReq({
+            user: { id: 'u_ens1', roles: ['ENSEIGNANT'] },
+            body: {
+                motDePasseActuel: 'Test1234!',
+                nouveauMotDePasse: 'NouveauMdp123!',
+                confirmationMotDePasse: 'NouveauMdp123!'
+            }
+        });
+        const res = createMockRes();
+
+        await enseignantController.changerMotDePasse(req, res);
+
+        assert.equal(res.statusCode, 200);
+        assert.equal(saved, true);
+        assert.equal(bcrypt.compareSync('NouveauMdp123!', fakeUser.motDePasseHash), true);
+    });
 });

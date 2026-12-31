@@ -6,6 +6,7 @@ const authorizeRoles = require('../middleware/roleMiddleware');
 const { uploadPiecesJointes } = require('../middleware/uploadMiddleware');
 const {
     getProfil,
+    changerMotDePasse,
     getEmploisDuTemps,
     getSeances,
     creerSeance,
@@ -26,6 +27,7 @@ const {
 router.use(protect, authorizeRoles('ENSEIGNANT'));
 
 router.get('/profil', getProfil);
+router.put('/profil/mot-de-passe', changerMotDePasse);
 router.get('/emplois-du-temps', getEmploisDuTemps);
 router.get('/seances', getSeances);
 router.post('/seances', creerSeance);

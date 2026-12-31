@@ -71,6 +71,12 @@ function EnseignantDashboard() {
   const [sigFichiers, setSigFichiers] = useState([]);
   const [nouvellePieceRef, setNouvellePieceRef] = useState("");
 
+  // Changement de mot de passe (profil)
+  const [motDePasseActuel, setMotDePasseActuel] = useState("");
+  const [nouveauMotDePasse, setNouveauMotDePasse] = useState("");
+  const [confirmationMotDePasse, setConfirmationMotDePasse] = useState("");
+  const [majMdpEnCours, setMajMdpEnCours] = useState(false);
+
   const utilisateur = parseStoredUser(
     typeof localStorage !== "undefined" ? localStorage.getItem("utilisateur") : null
   );
@@ -445,6 +451,49 @@ function EnseignantDashboard() {
       }
     } catch (err) {
       setErreur(err.message);
+    }
+  };
+
+  const handleChangerMotDePasse = async (e) => {
+    e.preventDefault();
+    setErreur("");
+    setMessage("");
+
+    if (nouveauMotDePasse !== confirmationMotDePasse) {
+      setErreur("Les nouveaux mots de passe ne correspondent pas.");
+      return;
+    }
+
+    if (nouveauMotDePasse.length < 8) {
+      setErreur("Le nouveau mot de passe doit contenir au moins 8 caractères.");
+      return;
+    }
+
+    setMajMdpEnCours(true);
+    try {
+      const response = await fetch(`${API_BASE}/profil/mot-de-passe`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          motDePasseActuel,
+          nouveauMotDePasse,
+          confirmationMotDePasse
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Erreur lors du changement de mot de passe.");
+
+      setMessage(data.message);
+      setMotDePasseActuel("");
+      setNouveauMotDePasse("");
+      setConfirmationMotDePasse("");
+    } catch (err) {
+      setErreur(err.message);
+    } finally {
+      setMajMdpEnCours(false);
     }
   };
 
@@ -1732,6 +1781,7 @@ function EnseignantDashboard() {
 
               {/* ========== VUE 8 : MON PROFIL ========== */}
               {onglet === "profil" && (
+                <>
                 <section className="panel-card">
                   <div className="panel-header">
                     <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
@@ -1779,6 +1829,58 @@ function EnseignantDashboard() {
                     </div>
                   </div>
                 </section>
+
+                <section className="panel-card" style={{ marginTop: "20px" }}>
+                  <div className="panel-header">
+                    <div>
+                      <h2>Changer mon mot de passe</h2>
+                      <p className="panel-subtitle">
+                        Sécurisez votre compte enseignant (8 caractères minimum).
+                      </p>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleChangerMotDePasse} className="form-grid">
+                    <div className="form-field">
+                      <label htmlFor="motDePasseActuel">Mot de passe actuel</label>
+                      <input
+                        id="motDePasseActuel"
+                        type="password"
+                        value={motDePasseActuel}
+                        onChange={(e) => setMotDePasseActuel(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="form-field">
+                      <label htmlFor="nouveauMotDePasse">Nouveau mot de passe</label>
+                      <input
+                        id="nouveauMotDePasse"
+                        type="password"
+                        minLength={8}
+                        value={nouveauMotDePasse}
+                        onChange={(e) => setNouveauMotDePasse(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="form-field">
+                      <label htmlFor="confirmationMotDePasse">Confirmer le nouveau mot de passe</label>
+                      <input
+                        id="confirmationMotDePasse"
+                        type="password"
+                        minLength={8}
+                        value={confirmationMotDePasse}
+                        onChange={(e) => setConfirmationMotDePasse(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="form-field" style={{ justifyContent: "flex-end" }}>
+                      <button type="submit" className="btn-primary" disabled={majMdpEnCours}>
+                        {majMdpEnCours ? "Mise à jour..." : "Mettre à jour le mot de passe"}
+                      </button>
+                    </div>
+                  </form>
+                </section>
+                </>
               )}
             </>
           )}

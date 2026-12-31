@@ -1,3 +1,4 @@
+const bcrypt = require('bcryptjs');
 const Enseignant = require('../models/Enseignant');
 const Etudiant = require('../models/Etudiant');
 const EmploiDuTemps = require('../models/EmploiDuTemps');
@@ -204,6 +205,51 @@ exports.getProfil = async (req, res) => {
         return res.status(500).json({
             message: 'Erreur interne du serveur.'
         });
+    }
+};
+
+// PUT /api/enseignant/profil/mot-de-passe
+exports.changerMotDePasse = async (req, res) => {
+    try {
+        const { motDePasseActuel, nouveauMotDePasse, confirmationMotDePasse } = req.body;
+
+        if (!motDePasseActuel || !nouveauMotDePasse || !confirmationMotDePasse) {
+            return res.status(400).json({
+                message: 'Tous les champs de mot de passe sont obligatoires.'
+            });
+        }
+
+        if (nouveauMotDePasse !== confirmationMotDePasse) {
+            return res.status(400).json({
+                message: 'Les nouveaux mots de passe ne correspondent pas.'
+            });
+        }
+
+        if (String(nouveauMotDePasse).length < 8) {
+            return res.status(400).json({
+                message: 'Le nouveau mot de passe doit contenir au moins 8 caractères.'
+            });
+        }
+
+        const user = await User.findById(req.user.id).select('+motDePasseHash');
+        if (!user) {
+            return res.status(404).json({ message: 'Compte utilisateur introuvable.' });
+        }
+
+        const valide = await bcrypt.compare(String(motDePasseActuel), user.motDePasseHash);
+        if (!valide) {
+            return res.status(401).json({ message: 'Le mot de passe actuel est incorrect.' });
+        }
+
+        user.motDePasseHash = await bcrypt.hash(String(nouveauMotDePasse), 10);
+        await user.save();
+
+        return res.status(200).json({
+            message: 'Mot de passe modifié avec succès.'
+        });
+    } catch (error) {
+        console.error('Erreur changerMotDePasse enseignant :', error);
+        return res.status(500).json({ message: 'Erreur interne du serveur.' });
     }
 };
 
