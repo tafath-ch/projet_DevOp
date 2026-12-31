@@ -6,6 +6,7 @@ const adminRoutes = require('./routes/adminRoutes');
 const studentRoutes = require('./routes/studentRoutes');
 const enseignantRoutes = require('./routes/enseignantRoutes');
 const personnelRoutes = require('./routes/personnelRoutes');
+const responsableRoutes = require('./routes/responsableRoutes');
 
 const app = express();
 
@@ -33,5 +34,6 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/student', studentRoutes);
 app.use('/api/enseignant', enseignantRoutes);
 app.use('/api/personnel', personnelRoutes);
+app.use('/api/responsable', responsableRoutes);
 
 module.exports = app;

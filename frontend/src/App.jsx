@@ -5,6 +5,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AdminDashboard from "./pages/AdminDashboard";
 import EnseignantDashboard from "./pages/EnseignantDashboard";
+import ResponsableDashboard from "./pages/ResponsableDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import StudentLayout from "./components/student/StudentLayout";
@@ -42,6 +43,15 @@ function App() {
                     element={
                         <ProtectedRoute roles={["ENSEIGNANT"]}>
                             <EnseignantDashboard />
+                        </ProtectedRoute>
+                    }
+                />
+
+                <Route
+                    path="/responsable"
+                    element={
+                        <ProtectedRoute roles={["RESPONSABLE_DEPARTEMENT", "ADMIN"]}>
+                            <ResponsableDashboard />
                         </ProtectedRoute>
                     }
                 />
