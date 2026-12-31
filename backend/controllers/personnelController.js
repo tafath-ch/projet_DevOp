@@ -218,6 +218,11 @@ exports.createEtudiant = async (req, res) => {
             return res.status(409).json({ message: 'Un compte utilisateur avec cet email existe déjà.' });
         }
 
+        const groupe = await Groupe.findById(groupeId);
+        if (!groupe) {
+            return res.status(404).json({ message: 'Groupe introuvable.' });
+        }
+
         const motDePasseHash = await bcrypt.hash(String(motDePasse), 10);
         const user = await User.create({
             nom: nom.trim(),
@@ -234,8 +239,8 @@ exports.createEtudiant = async (req, res) => {
             matricule: matricule.trim(),
             dateNaissance: new Date(dateNaissance),
             adresse: adresse.trim(),
-            niveau: niveau.trim(),
-            groupeId
+            niveau: groupe.niveau || niveau.trim(),
+            groupeId: groupe._id
         });
 
         const populated = await Etudiant.findById(etudiant._id)
@@ -261,8 +266,14 @@ exports.updateEtudiant = async (req, res) => {
         if (matricule) etudiant.matricule = matricule.trim();
         if (dateNaissance) etudiant.dateNaissance = new Date(dateNaissance);
         if (adresse) etudiant.adresse = adresse.trim();
-        if (niveau) etudiant.niveau = niveau.trim();
-        if (groupeId) etudiant.groupeId = groupeId;
+        if (groupeId) {
+            const groupe = await Groupe.findById(groupeId);
+            if (!groupe) return res.status(404).json({ message: 'Groupe introuvable.' });
+            etudiant.groupeId = groupe._id;
+            etudiant.niveau = groupe.niveau || etudiant.niveau;
+        } else if (niveau) {
+            etudiant.niveau = niveau.trim();
+        }
         await etudiant.save();
 
         if (nom || prenom) {
