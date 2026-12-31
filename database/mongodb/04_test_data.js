@@ -123,8 +123,9 @@ const utilisateursEtudiants = [];
 const utilisateursEnseignants = [];
 const utilisateursAdministration = [];
 
+// Hash bcrypt valide correspondant au mot de passe de démonstration : Test1234!
 const hashFictif =
-  "HASH_DE_TEST_NON_UTILISABLE_REMPLACER_PAR_BCRYPT_OU_ARGON2";
+  "$2b$10$aeu7GKs8FYoYckUhigjSHu4kvhOclJU9WHg.zGdxkP7gQn5aHC/Ve";
 
 // 30 étudiants
 for (let i = 1; i <= 30; i++) {
@@ -215,7 +216,7 @@ const etudiants = utilisateursEtudiants.map((utilisateur, index) => ({
   matricule: "ETU" + String(index + 1).padStart(3, "0"),
   dateNaissance: new Date(2002 + (index % 4), index % 12, 10),
   adresse: ["Oran", "Mostaganem", "Sidi Bel Abbès"][index % 3],
-  niveau: index < 20 ? "Master 1" : "Master 2",
+  niveau: groupes[index % groupes.length].niveau,
   groupeId: groupes[index % groupes.length]._id,
   dateInscription: daysAgo(300),
   _seed: true
