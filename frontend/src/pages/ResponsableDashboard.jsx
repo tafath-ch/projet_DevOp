@@ -45,6 +45,11 @@ function ResponsableDashboard() {
   const [filtreGroupe, setFiltreGroupe] = useState("");
   const [filtreModule, setFiltreModule] = useState("");
 
+  // Filtres emplois du temps
+  const [filtreEmpGroupe, setFiltreEmpGroupe] = useState("");
+  const [filtreEmpEnseignant, setFiltreEmpEnseignant] = useState("");
+  const [filtreEmpJour, setFiltreEmpJour] = useState("");
+
   const utilisateur = parseStoredUser(
     typeof localStorage !== "undefined" ? localStorage.getItem("utilisateur") : null
   );
@@ -183,14 +188,27 @@ function ResponsableDashboard() {
     );
   }, [referentiels.etudiants, terme]);
 
+  const JOURS_ORDRE = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Samedi"];
+
   const emploisFiltres = useMemo(() => {
-    if (!terme) return emplois;
-    return emplois.filter((emp) =>
-      `${emp.jour || ""} ${emp.groupeId?.code || ""} ${emp.moduleId?.code || ""} ${emp.moduleId?.nom || ""} ${emp.enseignantId?.userId?.nom || ""} ${emp.salle || ""}`
-        .toLowerCase()
-        .includes(terme)
-    );
-  }, [emplois, terme]);
+    return emplois
+      .filter((emp) => {
+        if (filtreEmpGroupe && emp.groupeId?._id !== filtreEmpGroupe) return false;
+        if (filtreEmpEnseignant && emp.enseignantId?._id !== filtreEmpEnseignant) return false;
+        if (filtreEmpJour && emp.jour !== filtreEmpJour) return false;
+        if (!terme) return true;
+        return `${emp.jour || ""} ${emp.groupeId?.code || ""} ${emp.moduleId?.code || ""} ${emp.moduleId?.nom || ""} ${emp.enseignantId?.userId?.prenom || ""} ${emp.enseignantId?.userId?.nom || ""} ${emp.salle || ""}`
+          .toLowerCase()
+          .includes(terme);
+      })
+      .sort((a, b) => {
+        const idxA = JOURS_ORDRE.indexOf(a.jour);
+        const idxB = JOURS_ORDRE.indexOf(b.jour);
+        const diffJour = (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+        if (diffJour !== 0) return diffJour;
+        return String(a.heureDebut || "").localeCompare(String(b.heureDebut || ""));
+      });
+  }, [emplois, terme, filtreEmpGroupe, filtreEmpEnseignant, filtreEmpJour]);
 
   const statsEtudiantsFiltres = useMemo(() => {
     const list = statistiques?.etudiants || [];
@@ -547,9 +565,73 @@ function ResponsableDashboard() {
                   <div className="panel-header">
                     <div>
                       <h2>Emplois du temps du département ({emploisFiltres.length})</h2>
-                      <p className="panel-subtitle">Vue globale en lecture seule des créneaux hebdomadaires.</p>
+                      <p className="panel-subtitle">Vue globale en lecture seule des créneaux hebdomadaires, triée par jour et horaire.</p>
                     </div>
                   </div>
+
+                  <div className="filter-bar">
+                    <div className="form-field">
+                      <label htmlFor="filtreEmpGroupe">Groupe</label>
+                      <select
+                        id="filtreEmpGroupe"
+                        value={filtreEmpGroupe}
+                        onChange={(e) => setFiltreEmpGroupe(e.target.value)}
+                      >
+                        <option value="">Tous les groupes</option>
+                        {referentiels.groupes.map((g) => (
+                          <option key={g._id} value={g._id}>{g.code} - {g.nom}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="form-field">
+                      <label htmlFor="filtreEmpEnseignant">Enseignant</label>
+                      <select
+                        id="filtreEmpEnseignant"
+                        value={filtreEmpEnseignant}
+                        onChange={(e) => setFiltreEmpEnseignant(e.target.value)}
+                      >
+                        <option value="">Tous les enseignants</option>
+                        {referentiels.enseignants.map((ens) => (
+                          <option key={ens._id} value={ens._id}>
+                            {ens.userId?.prenom} {ens.userId?.nom}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="form-field">
+                      <label htmlFor="filtreEmpJour">Jour</label>
+                      <select
+                        id="filtreEmpJour"
+                        value={filtreEmpJour}
+                        onChange={(e) => setFiltreEmpJour(e.target.value)}
+                      >
+                        <option value="">Tous les jours</option>
+                        {JOURS_ORDRE.map((j) => (
+                          <option key={j} value={j}>{j}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {(filtreEmpGroupe || filtreEmpEnseignant || filtreEmpJour) && (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => {
+                          setFiltreEmpGroupe("");
+                          setFiltreEmpEnseignant("");
+                          setFiltreEmpJour("");
+                        }}
+                      >
+                        Réinitialiser
+                      </button>
+                    )}
+                  </div>
+
+                  {emploisFiltres.length === 0 ? (
+                    <p className="panel-subtitle">Aucun créneau ne correspond à ces filtres.</p>
+                  ) : (
                   <div className="table-responsive">
                     <table className="data-table">
                       <thead><tr><th>Jour</th><th>Horaire</th><th>Groupe</th><th>Module</th><th>Enseignant</th><th>Salle</th></tr></thead>
@@ -567,6 +649,7 @@ function ResponsableDashboard() {
                       </tbody>
                     </table>
                   </div>
+                  )}
                 </section>
               )}
 
