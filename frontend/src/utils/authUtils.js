@@ -41,6 +41,14 @@ export function getPostLoginRoute(roles) {
         return "/enseignant";
     }
 
+    if (roles.includes("RESPONSABLE_DEPARTEMENT")) {
+        return "/responsable";
+    }
+
+    if (roles.includes("PERSONNEL_ADMINISTRATIF")) {
+        return "/personneladm";
+    }
+
     return null;
 }
 

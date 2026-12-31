@@ -29,6 +29,7 @@ describe("Composants React frontend (rendu et protection des routes)", () => {
     let Login;
     let Register;
     let EnseignantDashboard;
+    let ResponsableDashboard;
     const previousStorage = globalThis.localStorage;
 
     before(async () => {
@@ -42,6 +43,7 @@ describe("Composants React frontend (rendu et protection des routes)", () => {
         ({ default: Login } = await vite.ssrLoadModule("/src/pages/Login.jsx"));
         ({ default: Register } = await vite.ssrLoadModule("/src/pages/Register.jsx"));
         ({ default: EnseignantDashboard } = await vite.ssrLoadModule("/src/pages/EnseignantDashboard.jsx"));
+        ({ default: ResponsableDashboard } = await vite.ssrLoadModule("/src/pages/ResponsableDashboard.jsx"));
     });
 
     after(async () => {
@@ -185,5 +187,25 @@ describe("Composants React frontend (rendu et protection des routes)", () => {
         assert.match(html, /Saisie des absences/i);
         assert.match(html, /Statistiques &amp; Export/i);
         assert.match(html, /Signalements Discipline/i);
+    });
+
+    it("ResponsableDashboard affiche l’espace responsable de département et la vue globale", () => {
+        globalThis.localStorage = createMemoryStorage({
+            token: "fake-jwt",
+            utilisateur: JSON.stringify({ id: "2", nom: "Admin", prenom: "Chef", roles: ["RESPONSABLE_DEPARTEMENT"] }),
+        });
+
+        const html = renderToStaticMarkup(
+            React.createElement(
+                MemoryRouter,
+                null,
+                React.createElement(ResponsableDashboard)
+            )
+        );
+
+        assert.match(html, /Responsable Dépt\./i);
+        assert.match(html, /Vue globale/i);
+        assert.match(html, /Statistiques globales/i);
+        assert.match(html, /Suivi Discipline/i);
     });
 });
