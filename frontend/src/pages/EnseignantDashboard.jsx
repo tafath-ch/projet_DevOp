@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import RoleSwitcher from "../components/RoleSwitcher";
 import { parseStoredUser } from "../utils/authUtils";
 import "./EnseignantDashboard.css";
 
@@ -712,6 +713,7 @@ function EnseignantDashboard() {
                 <div className="ens-user-dept">{departementLabel}</div>
               </div>
             </div>
+          <RoleSwitcher />
             <button type="button" className="ens-logout-btn" onClick={handleDeconnexion}>
               Déconnexion
             </button>

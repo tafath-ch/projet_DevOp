@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { parseStoredUser } from "../utils/authUtils";
+import RoleSwitcher from "../components/RoleSwitcher";
 import "./EnseignantDashboard.css";
 
 const API_ORIGIN = import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -286,6 +287,7 @@ function ResponsableDashboard() {
                 <div className="ens-user-dept">Responsable Département</div>
               </div>
             </div>
+            <RoleSwitcher />
             <button type="button" className="ens-logout-btn" onClick={handleDeconnexion}>
               Déconnexion
             </button>
