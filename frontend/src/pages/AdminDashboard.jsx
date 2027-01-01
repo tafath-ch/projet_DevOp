@@ -180,82 +180,91 @@ function AdminDashboard() {
     <div className="admin-shell">
 
       {/* BARRE LATERALE */}
-      <aside className="admin-sidebar">
+      
+      
+ {/* BARRE LATERALE */}
+<aside className="admin-sidebar">
 
-        <div>
-          <div className="admin-brand">
-            <div className="admin-brand-logo">UB</div>
+  <div className="admin-sidebar-content">
 
-            <div>
-              <div className="admin-brand-title">
-                Univ. Béjaïa
-              </div>
+    {/* LOGO */}
+    <div className="admin-brand">
+      <div className="admin-brand-logo">UB</div>
 
-              <div className="admin-brand-sub">
-                Espace Administrateur
-              </div>
-            </div>
-          </div>
-
-          <div className="admin-nav-label">
-            Administration
-          </div>
-
-          <nav className="admin-nav">
-            <a
-              href="#overview"
-              className="admin-nav-item active"
-            >
-              Tableau de bord
-            </a>
-
-            <a
-              href="#users"
-              className="admin-nav-item"
-            >
-              Gestion des utilisateurs
-            </a>
-          </nav>
+      <div>
+        <div className="admin-brand-title">
+          Univ. Béjaïa
         </div>
 
-        {/* PROFIL, CHANGEMENT D'ESPACE ET DECONNEXION */}
-        <div className="admin-sidebar-footer">
+        <div className="admin-brand-sub">
+          Espace Administrateur
+        </div>
+      </div>
+    </div>
 
-          <div className="admin-user-card">
-            <div className="admin-user-card-row">
-              <div className="admin-avatar">
-                {initiales}
-              </div>
+    {/* PROFIL */}
+    <div className="admin-sidebar-footer">
 
-              <div>
-                <div className="admin-user-name">
-                  {nomComplet}
-                </div>
+      <div className="admin-user-card">
 
-                <div className="admin-user-role">
-                  Administrateur
-                </div>
-              </div>
+        <div className="admin-user-card-row">
+          <div className="admin-avatar">
+            {initiales}
+          </div>
+
+          <div>
+            <div className="admin-user-name">
+              {nomComplet}
             </div>
 
-            <RoleSwitcher />
-
-            <button
-              type="button"
-              className="admin-logout-btn"
-              onClick={handleLogout}
-            >
-              Déconnexion
-            </button>
+            <div className="admin-user-role">
+              Administrateur
+            </div>
           </div>
-
-          <div className="admin-user-role">
-            Portail LMD • Université de Béjaïa
-          </div>
-
         </div>
-      </aside>
 
+        {/* CHANGER D'ESPACE */}
+        <RoleSwitcher />
+
+        {/* DECONNEXION */}
+        <button
+          type="button"
+          className="admin-logout-btn"
+          onClick={handleLogout}
+        >
+          Déconnexion
+        </button>
+
+      </div>
+
+      <div className="admin-user-role">
+        Portail LMD • Université de Béjaïa
+      </div>
+
+    </div>
+
+    {/* MENU */}
+    <div>
+      <div className="admin-nav-label">
+        Administration
+      </div>
+
+      <nav className="admin-nav">
+
+        <a href="#overview" className="admin-nav-item active">
+          Tableau de bord
+        </a>
+
+        <a href="#users" className="admin-nav-item">
+          Gestion des utilisateurs
+        </a>
+
+      </nav>
+    </div>
+
+  </div>
+
+</aside>
       {/* CONTENU PRINCIPAL */}
       <div className="admin-main">
 

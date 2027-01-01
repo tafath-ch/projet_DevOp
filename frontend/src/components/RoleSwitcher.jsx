@@ -1,3 +1,5 @@
+
+
 import { useNavigate } from "react-router-dom";
 
 const espaces = [
@@ -14,43 +16,39 @@ export default function RoleSwitcher() {
   let utilisateur = null;
 
   try {
-    utilisateur = JSON.parse(localStorage.getItem("utilisateur") || "null");
+    utilisateur = JSON.parse(
+      localStorage.getItem("utilisateur") || "null"
+    );
   } catch {
     utilisateur = null;
   }
 
   const roles = utilisateur?.roles || [];
+
   const espacesDisponibles = espaces.filter((espace) =>
     roles.includes(espace.role)
   );
 
-  if (espacesDisponibles.length <= 1) {
-    return null;
-  }
+  if (espacesDisponibles.length <= 1) return null;
 
   return (
-    <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "6px" }}>
-      <small style={{ fontWeight: 700 }}>Changer d’espace</small>
+    <div className="role-switcher">
+      <small className="role-switcher-title">
+        Changer d’espace
+      </small>
 
-      {espacesDisponibles.map((espace) => (
-        <button
-          key={espace.role}
-          type="button"
-          onClick={() => navigate(espace.path)}
-          style={{
-            width: "100%",
-            padding: "8px 10px",
-            borderRadius: "7px",
-            border: "1px solid #d1d5db",
-            background: "#ffffff",
-            color: "#1f2937",
-            cursor: "pointer",
-            textAlign: "left",
-          }}
-        >
-          {espace.label}
-        </button>
-      ))}
+      <div className="role-switcher-list">
+        {espacesDisponibles.map((espace) => (
+          <button
+            key={espace.role}
+            type="button"
+            className="role-switcher-btn"
+            onClick={() => navigate(espace.path)}
+          >
+            {espace.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
