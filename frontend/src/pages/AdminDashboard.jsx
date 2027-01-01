@@ -1,6 +1,7 @@
  
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import RoleSwitcher from "../components/RoleSwitcher";
 
 const ROLES = [
   "ADMIN",
@@ -139,6 +140,7 @@ function AdminDashboard() {
 
       <header>
         <h1>Espace Administrateur</h1>
+        <RoleSwitcher />
         <button onClick={handleLogout}>
           Déconnexion
         </button>
