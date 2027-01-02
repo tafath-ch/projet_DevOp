@@ -133,6 +133,7 @@ export default function StudentProfile() {
     setPhotoMessage(null);
     try {
       await uploadMyPhoto(fichier);
+      window.dispatchEvent(new Event('student-photo-updated'));
       setPhotoUrl(URL.createObjectURL(fichier));
       setPhotoMessage({ type: 'success', text: 'Photo mise à jour.' });
     } catch (err) {
@@ -148,6 +149,7 @@ export default function StudentProfile() {
     setPhotoMessage(null);
     try {
       await deleteMyPhoto();
+      window.dispatchEvent(new Event('student-photo-updated'));
       setPhotoUrl(null);
       setPhotoMessage({ type: 'success', text: 'Photo supprimée.' });
     } catch (err) {

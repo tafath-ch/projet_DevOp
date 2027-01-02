@@ -1,0 +1,130 @@
+/* Espace étudiant : affichage adapté aux tablettes et aux téléphones */
+
+.tb-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+.tb-burger {
+  display: none;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+}
+.tb-burger:hover { background: #f1f5f9; }
+
+.student-backdrop { display: none; }
+
+/* Aucun débordement horizontal de la page */
+.student-content,
+.student-main { min-width: 0; }
+.student-main { overflow-wrap: break-word; }
+.student-main img { max-width: 100%; height: auto; }
+
+/* Ordinateurs portables étroits et tablettes */
+@media (max-width: 1100px) {
+  .student-main .cards {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important;
+    gap: 12px;
+  }
+}
+
+/* Tablettes et téléphones : le menu de gauche devient un tiroir */
+@media (max-width: 900px) {
+  .student-layout { display: block !important; }
+
+  .student-sidebar {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 270px !important;
+    max-width: 85vw;
+    height: 100% !important;
+    overflow-y: auto;
+    box-sizing: border-box;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+    z-index: 200;
+  }
+  .student-sidebar.ouvert {
+    transform: translateX(0);
+    box-shadow: 0 0 40px rgba(15, 23, 42, 0.4);
+  }
+
+  .student-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 150;
+  }
+
+  .student-content { margin-left: 0 !important; width: 100%; }
+  .student-main { margin-left: 0 !important; padding: 16px !important; }
+  .tb-burger { display: flex; }
+}
+
+/* Téléphones */
+@media (max-width: 700px) {
+  .tb { padding: 10px 14px; }
+  .tb-long,
+  .tb-user-name { display: none; }
+
+  /* Les menus de la cloche et de l'avatar prennent la largeur de l'écran */
+  .tb-menu {
+    position: fixed;
+    top: 66px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+  .tb-menu-notifs { width: auto; }
+
+  .student-main h1 { font-size: 24px; }
+
+  /* Les tableaux défilent horizontalement */
+  .student-main table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .student-main table th,
+  .student-main table td { white-space: nowrap; }
+
+  /* Formulaires et cartes pleine largeur */
+  .student-main .form,
+  .student-main .card {
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+  .student-main textarea,
+  .student-main .text-input,
+  .student-main input[type='file'] {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Les rangées de boutons passent à la ligne */
+  .student-main div[style*='display: flex'] { flex-wrap: wrap !important; }
+
+  /* Page du profil */
+  .sp .sp-info { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+}
+
+/* Petits téléphones */
+@media (max-width: 480px) {
+  .student-main { padding: 12px !important; }
+  .student-main .cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .student-main .card .value { font-size: 1.6rem; }
+}

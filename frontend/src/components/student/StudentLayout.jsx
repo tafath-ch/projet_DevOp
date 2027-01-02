@@ -1,45 +1,44 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
+import StudentTopbar from './StudentTopbar';
 import './student.css';
+import './StudentTopbar.css';
+import './StudentResponsive.css';
 
 export default function StudentLayout() {
-  const navigate = useNavigate();
-  const utilisateur = JSON.parse(localStorage.getItem('utilisateur') || 'null');
+  const [menuOuvert, setMenuOuvert] = useState(false);
 
-  function handleLogout() {
-    localStorage.removeItem('token');
-    localStorage.removeItem('utilisateur');
-    navigate('/', { replace: true });
-  }
+  const fermer = () => setMenuOuvert(false);
+
+  // Touche Échap : referme le menu de navigation
+  useEffect(() => {
+    if (!menuOuvert) return undefined;
+    function surEchap(e) {
+      if (e.key === 'Escape') setMenuOuvert(false);
+    }
+    document.addEventListener('keydown', surEchap);
+    return () => document.removeEventListener('keydown', surEchap);
+  }, [menuOuvert]);
 
   return (
     <div className="student-layout">
-      <aside className="student-sidebar">
+      <aside className={`student-sidebar${menuOuvert ? ' ouvert' : ''}`}>
         <h2>Espace Étudiant</h2>
-        <NavLink to="/student" end>Tableau de bord</NavLink>
-        <NavLink to="/student/absences">Mes absences</NavLink>
-        <NavLink to="/student/notifications">Notifications</NavLink>
-        <NavLink to="/student/discipline">Conseil de discipline</NavLink>
-        <NavLink to="/student/profile">Mon profil</NavLink>
-
-        <div style={{ marginTop: 32, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.2)' }}>
-          {utilisateur && (
-            <p style={{ margin: '0 0 12px', fontSize: 14 }}>
-              {utilisateur.prenom} {utilisateur.nom}
-            </p>
-          )}
-          <button
-            type="button"
-            className="btn secondary"
-            style={{ width: '100%' }}
-            onClick={handleLogout}
-          >
-            Se déconnecter
-          </button>
-        </div>
+        <NavLink to="/student" end onClick={fermer}>Tableau de bord</NavLink>
+        <NavLink to="/student/absences" onClick={fermer}>Mes absences</NavLink>
+        <NavLink to="/student/notifications" onClick={fermer}>Notifications</NavLink>
+        <NavLink to="/student/discipline" onClick={fermer}>Conseil de discipline</NavLink>
+        <NavLink to="/student/profile" onClick={fermer}>Mon profil</NavLink>
       </aside>
-      <main className="student-main">
-        <Outlet />
-      </main>
+
+      {menuOuvert && <div className="student-backdrop" onClick={fermer} aria-hidden="true" />}
+
+      <div className="student-content">
+        <StudentTopbar onToggleMenu={() => setMenuOuvert((ouvert) => !ouvert)} />
+        <main className="student-main">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }
