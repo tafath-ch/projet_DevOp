@@ -42,6 +42,10 @@ router.put('/seuils', seuils.enregistrer);
 const absences = require('../controllers/absenceController');
 router.get('/absences', absences.lister);
 
+// Tableau de bord
+const dashboard = require('../controllers/dashboardController');
+router.get('/dashboard', dashboard.statistiques);
+
 // Groupes
 router.get('/groupes', getGroupes);
 router.post('/groupes', createGroupe);
