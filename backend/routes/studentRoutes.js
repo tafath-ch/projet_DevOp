@@ -4,6 +4,8 @@ const router = express.Router();
 const protect = require('../middleware/authMiddleware');
 const authorizeRoles = require('../middleware/roleMiddleware');
 const { uploadJustificatif } = require('../middleware/uploadMiddleware');
+const { uploadPhoto } = require('../middleware/uploadPhotoMiddleware');
+const { getPhoto, updatePhoto, deletePhoto } = require('../controllers/studentPhotoController');
 
 const {
     getSummary,
@@ -33,5 +35,10 @@ router.post('/discipline/appeal', submitAppeal);
 router.get('/profile', getProfile);
 router.put('/profile', updateProfile);
 router.put('/password', changePassword);
+
+// Photo de profil
+router.get('/profile/photo', getPhoto);
+router.put('/profile/photo', uploadPhoto, updatePhoto);
+router.delete('/profile/photo', deletePhoto);
 
 module.exports = router;

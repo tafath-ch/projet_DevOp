@@ -36,7 +36,9 @@
     ],
     "testMatch": [
       "<rootDir>/tests/api.test.js",
-      "<rootDir>/tests/seuil.test.js"
+      "<rootDir>/tests/seuil.test.js",
+      "<rootDir>/tests/photo.test.js",
+      "<rootDir>/tests/imageType.test.js"
     ]
   }
 }

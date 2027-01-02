@@ -52,3 +52,22 @@ export const changeMyPassword = ({ currentPassword, newPassword }) =>
   request('/password', json('PUT', { currentPassword, newPassword }));
 
 export const getMySummary = () => request('/summary');
+
+// Photo de profil : la photo est protégée, on la récupère avec le token puis on l'affiche
+export async function getMyPhotoUrl() {
+  const token = localStorage.getItem('token');
+  const response = await fetch(API + '/profile/photo', {
+    headers: { Authorization: 'Bearer ' + token },
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error('Impossible de charger la photo.');
+  return URL.createObjectURL(await response.blob());
+}
+
+export function uploadMyPhoto(file) {
+  const form = new FormData();
+  form.append('photo', file);
+  return request('/profile/photo', { method: 'PUT', body: form });
+}
+
+export const deleteMyPhoto = () => request('/profile/photo', { method: 'DELETE' });
