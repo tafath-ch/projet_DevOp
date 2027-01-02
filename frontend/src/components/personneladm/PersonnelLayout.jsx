@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import "./personnel.css";
+import RoleSwitcher from "../RoleSwitcher";
 
 function PersonnelLayout() {
   const navigate = useNavigate();
@@ -56,6 +57,7 @@ function PersonnelLayout() {
               <small style={{ display: "block" }}>Gestionnaire</small>
             </div>
           </div>
+           <RoleSwitcher />
           <button
             type="button"
             onClick={handleLogout}
