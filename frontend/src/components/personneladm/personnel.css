@@ -162,3 +162,78 @@
     padding: 18px;
   }
 }
+
+/* ===== Style commun des pages, comme Emploi du temps ===== */
+  .personnel-content > div:not([class]) {
+  background: #ffffff;
+  border: 1px solid #dce5f1;
+  border-radius: 12px;
+  padding: 20px 22px;
+  box-shadow: 0 3px 10px rgba(19, 56, 99, 0.05);
+}
+
+.personnel-content > div:not([class]) h2 {
+  margin: 0 0 16px;
+  font-size: 17px;
+  color: #0f2c4d;
+}
+
+.personnel-content > div:not([class]) input,
+.personnel-content > div:not([class]) select {
+  padding: 8px 10px !important;
+  border: 1px solid #cbd7e6;
+  border-radius: 7px;
+  font-size: 13px;
+  color: #153152;
+  background: #ffffff;
+}
+
+.personnel-content > div:not([class]) button {
+  padding: 8px 14px !important;
+  border: none;
+  border-radius: 7px;
+  background: #163a5f;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.personnel-content > div:not([class]) button:hover {
+  background: #1e4e8c;
+}
+
+/* Bouton Refuser en rouge clair, comme Supprimer */
+.personnel-content > div:not([class]) td button + button {
+  border: 1px solid #f5c2c2;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.personnel-content > div:not([class]) table {
+  margin-top: 8px;
+}
+
+.personnel-content > div:not([class]) th,
+.personnel-content > div:not([class]) td {
+  border: none !important;
+  border-bottom: 1px solid #e7eef7 !important;
+  padding: 10px 9px !important;
+  font-size: 13px;
+}
+
+.personnel-content > div:not([class]) th {
+  background: #f4f7fb;
+  color: #46607d;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Tableau de bord : même bleu, lien sans soulignement */
+.personnel-content .dashboard-button {
+  background: #163a5f;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 700;
+}
