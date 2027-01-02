@@ -77,6 +77,7 @@ function AdminDashboard() {
   const [erreur, setErreur] = useState("");
   const [message, setMessage] = useState("");
   const [recherche, setRecherche] = useState("");
+  const [sectionActive, setSectionActive] = useState("overview");
 
   // Etats du formulaire de création
   const [afficherFormulaire, setAfficherFormulaire] = useState(false);
@@ -333,6 +334,19 @@ function AdminDashboard() {
     }
   };
 
+  // Cocher / décocher un rôle pour un utilisateur dans le tableau
+  const toggleRoleUtilisateur = (user, role) => {
+    const rolesActuels = rolesModifies[user._id] ?? user.roles ?? [];
+    const nouveauxRoles = rolesActuels.includes(role)
+      ? rolesActuels.filter((r) => r !== role)
+      : [...rolesActuels, role];
+
+    setRolesModifies((prev) => ({
+      ...prev,
+      [user._id]: nouveauxRoles
+    }));
+  };
+
   // Modifier les rôles d'un utilisateur
   const modifierRoles = async (userId) => {
     try {
@@ -505,16 +519,20 @@ function AdminDashboard() {
 
           {/* MENU */}
           <div>
-            <div className="admin-nav-label">
-              Administration
-            </div>
-
             <nav className="admin-nav">
-              <a href="#overview" className="admin-nav-item active">
+              <a
+                href="#overview"
+                className={`admin-nav-item ${sectionActive === "overview" ? "active" : ""}`}
+                onClick={() => setSectionActive("overview")}
+              >
                 Tableau de bord
               </a>
 
-              <a href="#users" className="admin-nav-item">
+              <a
+                href="#users"
+                className={`admin-nav-item ${sectionActive === "users" ? "active" : ""}`}
+                onClick={() => setSectionActive("users")}
+              >
                 Gestion des utilisateurs
               </a>
             </nav>
@@ -531,7 +549,9 @@ function AdminDashboard() {
         <header className="admin-topbar">
           <div>
             <div className="admin-breadcrumb">
-              Administration / Tableau de bord
+              {sectionActive === "users"
+                ? "Gestion des utilisateurs"
+                : "Tableau de bord"}
             </div>
 
             <div className="admin-topbar-title">
@@ -1140,30 +1160,31 @@ function AdminDashboard() {
                         <td>{user.email}</td>
 
                         <td>
-                          <select
-                            multiple
-                            value={
-                              rolesModifies[user._id] || user.roles
-                            }
-                            onChange={(e) =>
-                              setRolesModifies({
-                                ...rolesModifies,
-                                [user._id]: Array.from(
-                                  e.target.selectedOptions,
-                                  (option) => option.value
-                                )
-                              })
-                            }
-                          >
-                            {ROLES.map((role) => (
-                              <option key={role} value={role}>
-                                {role}
-                              </option>
-                            ))}
-                          </select>
+                          <div className="admin-roles-checkboxes">
+                            {ROLES.map((role) => {
+                              const rolesSelectionnes =
+                                rolesModifies[user._id] ?? user.roles ?? [];
+                              const estCoche = rolesSelectionnes.includes(role);
+
+                              return (
+                                <label
+                                  key={role}
+                                  className={`admin-role-checkbox ${estCoche ? "checked" : ""}`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={estCoche}
+                                    onChange={() => toggleRoleUtilisateur(user, role)}
+                                  />
+                                  <span>{role}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
 
                           <button
                             type="button"
+                            className="admin-save-roles-btn"
                             onClick={() => modifierRoles(user._id)}
                           >
                             Enregistrer les rôles
