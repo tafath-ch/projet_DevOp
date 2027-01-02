@@ -1,0 +1,538 @@
+openapi: 3.0.3
+info:
+  title: API Espace étudiant - Gestion des absences et conseil de discipline
+  version: 1.0.0
+  description: |
+    Routes réservées aux utilisateurs ayant le rôle ETUDIANT.
+
+    Authentification : obtenir un jeton JWT avec POST /api/auth/login, puis l'envoyer
+    dans l'en-tête `Authorization: Bearer <token>`.
+
+    Règle des seuils : seules les absences de statut ABSENT sans justificatif accepté comptent.
+    Le seuil (collection `seuils`) est propre à chaque module et à chaque groupe.
+    Statut ATTENTION à partir de 80 % du seuil, DEPASSE au-delà du seuil.
+servers:
+  - url: http://localhost:5000
+    description: Développement local
+tags:
+  - name: Santé
+  - name: Authentification
+  - name: Tableau de bord
+  - name: Absences
+  - name: Notifications
+  - name: Conseil de discipline
+  - name: Profil
+security:
+  - bearerAuth: []
+paths:
+  /api/health:
+    get:
+      tags: [Santé]
+      summary: Vérifier que le backend répond
+      security: []
+      responses:
+        '200':
+          description: Backend opérationnel
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: OK }
+                  message: { type: string }
+  /api/auth/login:
+    post:
+      tags: [Authentification]
+      summary: Se connecter
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, motDePasse]
+              properties:
+                email: { type: string, format: email, example: etu@test.dz }
+                motDePasse: { type: string, format: password }
+      responses:
+        '200':
+          description: Connexion réussie
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  token: { type: string, description: Jeton JWT }
+                  utilisateur:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      nom: { type: string }
+                      prenom: { type: string }
+                      email: { type: string }
+                      roles:
+                        type: array
+                        items: { type: string }
+        '400':
+          description: E-mail ou mot de passe manquant
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+        '401':
+          description: Identifiants incorrects ou compte désactivé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+  /api/student/summary:
+    get:
+      tags: [Tableau de bord]
+      summary: Synthèse des absences par module avec le seuil réel
+      responses:
+        '200':
+          description: Synthèse de l'étudiant connecté
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Synthese' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /api/student/absences:
+    get:
+      tags: [Absences]
+      summary: Lister ses absences et retards
+      responses:
+        '200':
+          description: Absences triées de la plus récente à la plus ancienne
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Absence' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /api/student/absences/{id}/justification:
+    post:
+      tags: [Absences]
+      summary: Déposer un justificatif pour une absence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant de l'absence
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [motif, fichier]
+              properties:
+                motif:
+                  type: string
+                  minLength: 10
+                fichier:
+                  type: string
+                  format: binary
+                  description: PDF, JPG ou PNG, 2 Mo maximum
+      responses:
+        '201':
+          description: Justificatif déposé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '400':
+          description: Motif trop court, fichier absent, format ou taille invalide
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404':
+          description: Absence introuvable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+        '409':
+          description: Absence non justifiable ou justificatif déjà déposé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+  /api/student/notifications:
+    get:
+      tags: [Notifications]
+      summary: Lister ses notifications
+      responses:
+        '200':
+          description: Notifications de la plus récente à la plus ancienne
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /api/student/notifications/read-all:
+    patch:
+      tags: [Notifications]
+      summary: Marquer toutes ses notifications comme lues
+      responses:
+        '200':
+          description: Nombre de notifications modifiées
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  modifiees: { type: integer }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /api/student/notifications/{id}/read:
+    patch:
+      tags: [Notifications]
+      summary: Marquer une notification comme lue
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Notification marquée comme lue
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '400':
+          description: Identifiant invalide
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404':
+          description: Notification introuvable (ou appartenant à un autre utilisateur)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+  /api/student/discipline:
+    get:
+      tags: [Conseil de discipline]
+      summary: Consulter son dossier, sa convocation, sa décision et son recours
+      responses:
+        '200':
+          description: Chaque élément vaut null s'il n'existe pas encore
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Discipline' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /api/student/discipline/appeal:
+    post:
+      tags: [Conseil de discipline]
+      summary: Former un recours contre une décision
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [texte]
+              properties:
+                texte:
+                  type: string
+                  minLength: 20
+      responses:
+        '201':
+          description: Recours déposé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '400':
+          description: Texte trop court
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409':
+          description: Aucune décision ne peut faire l'objet d'un recours, ou recours déjà déposé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+  /api/student/profile:
+    get:
+      tags: [Profil]
+      summary: Consulter son profil
+      responses:
+        '200':
+          description: Profil de l'étudiant
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profil' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+    put:
+      tags: [Profil]
+      summary: Modifier son numéro de téléphone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [telephone]
+              properties:
+                telephone:
+                  type: string
+                  pattern: '^0[567][0-9]{8}$'
+                  example: '0555123456'
+      responses:
+        '200':
+          description: Profil mis à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '400':
+          description: Numéro invalide (10 chiffres commençant par 05, 06 ou 07)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /api/student/password:
+    put:
+      tags: [Profil]
+      summary: Changer son mot de passe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string, format: password }
+                newPassword:
+                  type: string
+                  format: password
+                  minLength: 8
+                  description: 8 caractères minimum dont au moins un chiffre
+      responses:
+        '200':
+          description: Mot de passe modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '400':
+          description: Champs manquants, mot de passe trop faible ou mot de passe actuel incorrect
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /api/student/profile/photo:
+    get:
+      tags: [Profil]
+      summary: Récupérer sa photo de profil
+      description: La photo est privée, seul l'étudiant connecté peut voir la sienne.
+      responses:
+        '200':
+          description: Image enregistrée dans la base (collection photos_profil)
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404':
+          description: Aucune photo enregistrée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+    put:
+      tags: [Profil]
+      summary: Ajouter ou remplacer sa photo de profil
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo:
+                  type: string
+                  format: binary
+                  description: JPG ou PNG, 2 Mo maximum. Le type est vérifié d'après le contenu du fichier.
+      responses:
+        '200':
+          description: Photo mise à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '400':
+          description: Fichier absent, format non accepté, trop volumineux ou image invalide
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404':
+          description: Profil étudiant introuvable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+    delete:
+      tags: [Profil]
+      summary: Supprimer sa photo de profil
+      responses:
+        '200':
+          description: Photo supprimée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404':
+          description: Profil étudiant introuvable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    NonAuthentifie:
+      description: Jeton absent, invalide ou expiré
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erreur' }
+    Interdit:
+      description: Compte désactivé ou rôle ETUDIANT requis
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erreur' }
+  schemas:
+    Erreur:
+      type: object
+      properties:
+        message: { type: string }
+    Message:
+      type: object
+      properties:
+        message: { type: string }
+    Synthese:
+      type: object
+      properties:
+        totaux:
+          type: object
+          properties:
+            absences: { type: integer }
+            nonJustifiees: { type: integer }
+            justifiees: { type: integer }
+            retards: { type: integer }
+        justificatifsEnAttente: { type: integer }
+        notificationsNonLues: { type: integer }
+        statutGlobal: { $ref: '#/components/schemas/StatutSeuil' }
+        modulesDepasses: { type: integer }
+        modulesEnAttention: { type: integer }
+        modules:
+          type: array
+          items:
+            type: object
+            properties:
+              moduleId: { type: string }
+              code: { type: string }
+              nom: { type: string }
+              absencesNonJustifiees: { type: integer }
+              absencesJustifiees: { type: integer }
+              retards: { type: integer }
+              seuil:
+                type: integer
+                nullable: true
+              statut: { $ref: '#/components/schemas/StatutSeuil' }
+    StatutSeuil:
+      type: string
+      enum: [NORMAL, ATTENTION, DEPASSE, NON_DEFINI]
+    Absence:
+      type: object
+      properties:
+        id: { type: string }
+        date: { type: string, format: date }
+        module: { type: string }
+        teacher: { type: string }
+        status:
+          type: string
+          enum: [absent, retard, justifié]
+        justification:
+          nullable: true
+          type: object
+          properties:
+            reason: { type: string }
+            fileName: { type: string }
+            state:
+              type: string
+              enum: [en attente, acceptée, refusée]
+            refusalReason:
+              type: string
+              nullable: true
+    Notification:
+      type: object
+      properties:
+        id: { type: string }
+        date: { type: string, format: date }
+        type:
+          type: string
+          enum: [alerte, info]
+        titre: { type: string }
+        message: { type: string }
+        lu: { type: boolean }
+    Discipline:
+      type: object
+      properties:
+        dossier:
+          nullable: true
+          type: object
+          properties:
+            status:
+              type: string
+              enum: [signalé, instruit, convoqué, jugé, clos]
+        convocation:
+          nullable: true
+          type: object
+          properties:
+            date: { type: string, format: date }
+            time: { type: string, example: '10:00' }
+            room: { type: string }
+            reason: { type: string }
+        decision:
+          nullable: true
+          type: object
+          properties:
+            text: { type: string }
+            type: { type: string }
+        appeal:
+          nullable: true
+          type: object
+          properties:
+            text: { type: string }
+            date: { type: string, format: date }
+            state: { type: string }
+    Profil:
+      type: object
+      properties:
+        nom: { type: string }
+        prenom: { type: string }
+        email: { type: string }
+        telephone:
+          type: string
+          nullable: true
+        matricule: { type: string }
+        filiere: { type: string }
+        niveau: { type: string }
+        groupe: { type: string }
