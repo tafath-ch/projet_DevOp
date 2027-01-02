@@ -38,6 +38,10 @@ const seuils = require('../controllers/seuilController');
 router.get('/seuils', seuils.lister);
 router.put('/seuils', seuils.enregistrer);
 
+// Absences
+const absences = require('../controllers/absenceController');
+router.get('/absences', absences.lister);
+
 // Groupes
 router.get('/groupes', getGroupes);
 router.post('/groupes', createGroupe);
