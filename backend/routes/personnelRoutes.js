@@ -46,6 +46,11 @@ router.get('/absences', absences.lister);
 const dashboard = require('../controllers/dashboardController');
 router.get('/dashboard', dashboard.statistiques);
 
+// Alertes
+const alertes = require('../controllers/alerteController');
+router.get('/alertes', alertes.lister);
+router.put('/alertes/:id', alertes.marquerLue);
+
 // Groupes
 router.get('/groupes', getGroupes);
 router.post('/groupes', createGroupe);

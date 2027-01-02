@@ -38,7 +38,7 @@ function PersonnelLayout() {
           <NavLink to="/personneladm/seuils">
             <span>⚙️</span> Seuils d'absences
           </NavLink>
-          
+
           <NavLink to="/personneladm/statistiques">
             <span>📈</span> Statistiques
           </NavLink>
@@ -85,7 +85,7 @@ function PersonnelLayout() {
             <h1>Espace administratif</h1>
             <p>Gestion des absences et du conseil de discipline</p>
           </div>
-          <div className="personnel-header-icon">🔔</div>
+          <NavLink to="/personneladm/alertes" className="personnel-header-icon">🔔</NavLink>
         </header>
 
         <section className="personnel-content">
