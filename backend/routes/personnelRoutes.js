@@ -33,6 +33,11 @@ router.get('/justificatifs', justificatifs.lister);
 router.get('/justificatifs/:id/fichier', justificatifs.voirFichier);
 router.put('/justificatifs/:id', justificatifs.traiter);
 
+// Seuils
+const seuils = require('../controllers/seuilController');
+router.get('/seuils', seuils.lister);
+router.put('/seuils', seuils.enregistrer);
+
 // Groupes
 router.get('/groupes', getGroupes);
 router.post('/groupes', createGroupe);
