@@ -8,7 +8,8 @@ require('../models/Module');
 // Lister les absences, retards et absences justifiées
 exports.lister = async (req, res) => {
     try {
-        const absences = await Absence.find({ statut: { $ne: 'PRESENT' } })
+               const filtre = req.query.tous ? {} : { statut: { $ne: 'PRESENT' } };
+               const absences = await Absence.find(filtre)
             .sort({ date: -1 })
             .populate({
                 path: 'etudiantId',

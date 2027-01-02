@@ -20,7 +20,7 @@ import PersonnelReferentiels from "./pages/personneladm/PersonnelReferentiels";
 import PersonnelJustificatifs from "./pages/personneladm/PersonnelJustificatifs";
 import PersonnelSeuils from "./pages/personneladm/PersonnelSeuils";
 import PersonnelAbsences from "./pages/personneladm/PersonnelAbsences";
-
+import PersonnelStatistiques from "./pages/personneladm/PersonnelStatistiques";
 import "./App.css";
 
 function App() {
@@ -78,6 +78,7 @@ function App() {
                     <Route path="justificatifs" element={<PersonnelJustificatifs />} />
                     <Route path="seuils" element={<PersonnelSeuils />} />
                     <Route path="absences" element={<PersonnelAbsences />} />
+                    <Route path="statistiques" element={<PersonnelStatistiques />} />
                 </Route>
                 
 

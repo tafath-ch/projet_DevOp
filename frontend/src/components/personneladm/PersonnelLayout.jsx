@@ -38,6 +38,10 @@ function PersonnelLayout() {
           <NavLink to="/personneladm/seuils">
             <span>⚙️</span> Seuils d'absences
           </NavLink>
+          
+          <NavLink to="/personneladm/statistiques">
+            <span>📈</span> Statistiques
+          </NavLink>
 
           <NavLink to="/personneladm/dossiers">
             <span>📂</span> Dossiers disciplinaires
