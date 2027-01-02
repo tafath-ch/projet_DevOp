@@ -21,10 +21,17 @@ const {
     getEmploisDuTemps,
     createEmploiDuTemps,
     updateEmploiDuTemps,
-    deleteEmploiDuTemps
+    deleteEmploiDuTemps,
+   
 } = require('../controllers/personnelController');
+const justificatifs = require('../controllers/justificatifController');
 
 router.use(protect, authorizeRoles('PERSONNEL_ADMINISTRATIF', 'ADMIN'));
+
+// Justificatifs
+router.get('/justificatifs', justificatifs.lister);
+router.get('/justificatifs/:id/fichier', justificatifs.voirFichier);
+router.put('/justificatifs/:id', justificatifs.traiter);
 
 // Groupes
 router.get('/groupes', getGroupes);
