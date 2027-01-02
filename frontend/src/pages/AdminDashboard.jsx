@@ -13,6 +13,61 @@ const ROLES = [
   "RESPONSABLE_DEPARTEMENT"
 ];
 
+const API = "http://localhost:5000/api";
+
+const champStyle = {
+  width: "100%",
+  padding: "11px 13px",
+  border: "1px solid #d5e0ef",
+  borderRadius: "8px",
+  outline: "none",
+  boxSizing: "border-box",
+  marginTop: "6px"
+};
+
+const labelStyle = {
+  display: "block",
+  fontWeight: "600",
+  color: "#25435e",
+  marginBottom: "15px"
+};
+
+function PasswordEye({ visible }) {
+  return visible ? (
+    // Œil ouvert
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  ) : (
+    // Œil fermé
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 3l18 18" />
+      <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+      <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a15 15 0 0 1-3 3.8" />
+      <path d="M6.2 6.2C3.5 8.1 2 12 2 12s3.5 7 10 7a10.8 10.8 0 0 0 4-.8" />
+    </svg>
+  );
+}
+
 function AdminDashboard() {
   const navigate = useNavigate();
 
@@ -22,6 +77,35 @@ function AdminDashboard() {
   const [erreur, setErreur] = useState("");
   const [message, setMessage] = useState("");
   const [recherche, setRecherche] = useState("");
+
+  // Etats du formulaire de création
+  const [afficherFormulaire, setAfficherFormulaire] = useState(false);
+  const [groupes, setGroupes] = useState([]);
+  const [creationEnCours, setCreationEnCours] = useState(false);
+  const [voirMotDePasse, setVoirMotDePasse] = useState(false);
+  const [voirConfirmation, setVoirConfirmation] = useState(false);
+
+  const [formulaire, setFormulaire] = useState({
+    nom: "",
+    prenom: "",
+    email: "",
+    telephone: "",
+    password: "",
+    confirmation: "",
+    roles: [],
+
+    matricule: "",
+    dateNaissance: "",
+    adresse: "",
+    niveau: "",
+    groupeId: "",
+
+    matriculeEnseignant: "",
+    specialite: "",
+    grade: "",
+    departement: "",
+    bureau: ""
+  });
 
   const utilisateurConnecte = JSON.parse(
     localStorage.getItem("utilisateur") || "null"
@@ -44,14 +128,11 @@ function AdminDashboard() {
   // Charger les utilisateurs
   const chargerUtilisateurs = async () => {
     try {
-      const response = await fetch(
-        "http://localhost:5000/api/admin/users",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
+      const response = await fetch(`${API}/admin/users`, {
+        headers: {
+          Authorization: `Bearer ${token}`
         }
-      );
+      });
 
       const data = await response.json();
 
@@ -68,11 +149,191 @@ function AdminDashboard() {
     }
   };
 
+  // Charger les groupes depuis MongoDB
+  const chargerGroupes = async () => {
+    try {
+      const response = await fetch(`${API}/personnel/groupes`, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Erreur de chargement des groupes.");
+      }
+
+      setGroupes(Array.isArray(data) ? data : data.groupes || []);
+    } catch (error) {
+      setErreur(error.message);
+    }
+  };
+
   useEffect(() => {
     chargerUtilisateurs();
+    chargerGroupes();
   }, []);
 
-  // Modifier les rôles
+  // Modifier un champ du formulaire
+  const modifierChamp = (e) => {
+    const { name, value } = e.target;
+
+    setFormulaire((ancien) => ({
+      ...ancien,
+      [name]: value
+    }));
+  };
+
+  // Sélectionner plusieurs rôles
+  const changerRoleCreation = (role) => {
+    setFormulaire((ancien) => ({
+      ...ancien,
+      roles: ancien.roles.includes(role)
+        ? ancien.roles.filter((r) => r !== role)
+        : [...ancien.roles, role]
+    }));
+  };
+
+  // Choisir le groupe de l'étudiant
+  const changerGroupe = (e) => {
+    const groupeId = e.target.value;
+    const groupe = groupes.find((g) => g._id === groupeId);
+
+    setFormulaire((ancien) => ({
+      ...ancien,
+      groupeId,
+      niveau: groupe?.niveau || ""
+    }));
+  };
+
+  // Réinitialiser le formulaire
+  const reinitialiserFormulaire = () => {
+    setFormulaire({
+      nom: "",
+      prenom: "",
+      email: "",
+      telephone: "",
+      password: "",
+      confirmation: "",
+      roles: [],
+      matricule: "",
+      dateNaissance: "",
+      adresse: "",
+      niveau: "",
+      groupeId: "",
+      matriculeEnseignant: "",
+      specialite: "",
+      grade: "",
+      departement: "",
+      bureau: ""
+    });
+
+    setVoirMotDePasse(false);
+    setVoirConfirmation(false);
+  };
+
+  // Créer un utilisateur
+  const creerUtilisateur = async (e) => {
+    e.preventDefault();
+
+    setErreur("");
+    setMessage("");
+
+    if (formulaire.roles.length === 0) {
+      setErreur("Veuillez sélectionner au moins un rôle.");
+      return;
+    }
+
+    if (formulaire.password.length < 8) {
+      setErreur("Le mot de passe doit contenir au moins 8 caractères.");
+      return;
+    }
+
+    if (formulaire.password !== formulaire.confirmation) {
+      setErreur("Les deux mots de passe ne correspondent pas.");
+      return;
+    }
+
+    if (formulaire.roles.includes("ETUDIANT")) {
+      if (
+        !formulaire.matricule ||
+        !formulaire.dateNaissance ||
+        !formulaire.adresse ||
+        !formulaire.niveau ||
+        !formulaire.groupeId
+      ) {
+        setErreur("Veuillez remplir tous les champs de l'étudiant.");
+        return;
+      }
+    }
+
+    if (formulaire.roles.includes("ENSEIGNANT")) {
+      if (
+        !formulaire.matriculeEnseignant ||
+        !formulaire.specialite ||
+        !formulaire.grade ||
+        !formulaire.departement
+      ) {
+        setErreur("Veuillez remplir tous les champs de l'enseignant.");
+        return;
+      }
+    }
+
+    const donnees = {
+      nom: formulaire.nom,
+      prenom: formulaire.prenom,
+      email: formulaire.email,
+      telephone: formulaire.telephone || null,
+      password: formulaire.password,
+      roles: formulaire.roles,
+
+      matricule: formulaire.matricule,
+      dateNaissance: formulaire.dateNaissance,
+      adresse: formulaire.adresse,
+      niveau: formulaire.niveau,
+      groupeId: formulaire.groupeId,
+
+      matriculeEnseignant: formulaire.matriculeEnseignant,
+      specialite: formulaire.specialite,
+      grade: formulaire.grade,
+      departement: formulaire.departement,
+      bureau: formulaire.bureau || null
+    };
+
+    try {
+      setCreationEnCours(true);
+
+      const response = await fetch(`${API}/admin/users`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(donnees)
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Erreur lors de la création.");
+      }
+
+      setMessage("Utilisateur créé avec succès.");
+      setErreur("");
+
+      reinitialiserFormulaire();
+      setAfficherFormulaire(false);
+
+      await chargerUtilisateurs();
+    } catch (error) {
+      setErreur(error.message);
+    } finally {
+      setCreationEnCours(false);
+    }
+  };
+
+  // Modifier les rôles d'un utilisateur
   const modifierRoles = async (userId) => {
     try {
       const roles = rolesModifies[userId];
@@ -84,7 +345,7 @@ function AdminDashboard() {
       }
 
       const response = await fetch(
-        `http://localhost:5000/api/admin/users/${userId}/roles`,
+        `${API}/admin/users/${userId}/roles`,
         {
           method: "PUT",
           headers: {
@@ -116,7 +377,7 @@ function AdminDashboard() {
   const changerStatut = async (user) => {
     try {
       const response = await fetch(
-        `http://localhost:5000/api/admin/users/${user._id}/status`,
+        `${API}/admin/users/${user._id}/status`,
         {
           method: "PUT",
           headers: {
@@ -154,9 +415,11 @@ function AdminDashboard() {
 
   // Statistiques
   const totalUtilisateurs = utilisateurs.length;
+
   const comptesActifs = utilisateurs.filter(
     (user) => user.actif
   ).length;
+
   const comptesDesactives = utilisateurs.filter(
     (user) => !user.actif
   ).length;
@@ -180,91 +443,87 @@ function AdminDashboard() {
     <div className="admin-shell">
 
       {/* BARRE LATERALE */}
-      
-      
- {/* BARRE LATERALE */}
-<aside className="admin-sidebar">
+      <aside className="admin-sidebar">
 
-  <div className="admin-sidebar-content">
+        <div className="admin-sidebar-content">
 
-    {/* LOGO */}
-    <div className="admin-brand">
-      <div className="admin-brand-logo">UB</div>
+          {/* LOGO */}
+          <div className="admin-brand">
+            <div className="admin-brand-logo">UB</div>
 
-      <div>
-        <div className="admin-brand-title">
-          Univ. Béjaïa
-        </div>
+            <div>
+              <div className="admin-brand-title">
+                Univ. Béjaïa
+              </div>
 
-        <div className="admin-brand-sub">
-          Espace Administrateur
-        </div>
-      </div>
-    </div>
-
-    {/* PROFIL */}
-    <div className="admin-sidebar-footer">
-
-      <div className="admin-user-card">
-
-        <div className="admin-user-card-row">
-          <div className="admin-avatar">
-            {initiales}
+              <div className="admin-brand-sub">
+                Espace Administrateur
+              </div>
+            </div>
           </div>
 
-          <div>
-            <div className="admin-user-name">
-              {nomComplet}
+          {/* PROFIL */}
+          <div className="admin-sidebar-footer">
+
+            <div className="admin-user-card">
+
+              <div className="admin-user-card-row">
+                <div className="admin-avatar">
+                  {initiales}
+                </div>
+
+                <div>
+                  <div className="admin-user-name">
+                    {nomComplet}
+                  </div>
+
+                  <div className="admin-user-role">
+                    Administrateur
+                  </div>
+                </div>
+              </div>
+
+              {/* CHANGER D'ESPACE */}
+              <RoleSwitcher />
+
+              {/* DECONNEXION */}
+              <button
+                type="button"
+                className="admin-logout-btn"
+                onClick={handleLogout}
+              >
+                Déconnexion
+              </button>
+
             </div>
 
             <div className="admin-user-role">
-              Administrateur
+              Portail LMD • Université de Béjaïa
             </div>
+
           </div>
+
+          {/* MENU */}
+          <div>
+            <div className="admin-nav-label">
+              Administration
+            </div>
+
+            <nav className="admin-nav">
+              <a href="#overview" className="admin-nav-item active">
+                Tableau de bord
+              </a>
+
+              <a href="#users" className="admin-nav-item">
+                Gestion des utilisateurs
+              </a>
+            </nav>
+          </div>
+
         </div>
 
-        {/* CHANGER D'ESPACE */}
-        <RoleSwitcher />
+      </aside>
 
-        {/* DECONNEXION */}
-        <button
-          type="button"
-          className="admin-logout-btn"
-          onClick={handleLogout}
-        >
-          Déconnexion
-        </button>
-
-      </div>
-
-      <div className="admin-user-role">
-        Portail LMD • Université de Béjaïa
-      </div>
-
-    </div>
-
-    {/* MENU */}
-    <div>
-      <div className="admin-nav-label">
-        Administration
-      </div>
-
-      <nav className="admin-nav">
-
-        <a href="#overview" className="admin-nav-item active">
-          Tableau de bord
-        </a>
-
-        <a href="#users" className="admin-nav-item">
-          Gestion des utilisateurs
-        </a>
-
-      </nav>
-    </div>
-
-  </div>
-
-</aside>
       {/* CONTENU PRINCIPAL */}
       <div className="admin-main">
 
@@ -339,11 +598,495 @@ function AdminDashboard() {
             id="users"
           >
 
-            <div className="admin-panel-header">
+            <div
+              className="admin-panel-header"
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "12px"
+              }}
+            >
               <h3>
                 Gestion des utilisateurs
               </h3>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setAfficherFormulaire(!afficherFormulaire);
+                  setErreur("");
+                  setMessage("");
+                }}
+                style={{
+                  background: "#075985",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "8px",
+                  padding: "11px 17px",
+                  fontWeight: "600",
+                  cursor: "pointer"
+                }}
+              >
+                {afficherFormulaire
+                  ? "Fermer le formulaire"
+                  : "+ Ajouter un utilisateur"}
+              </button>
             </div>
+
+            {/* MESSAGES */}
+            {message && (
+              <p
+                className="admin-message success"
+                role="status"
+              >
+                {message}
+              </p>
+            )}
+
+            {erreur && (
+              <p
+                className="admin-message error"
+                role="alert"
+              >
+                {erreur}
+              </p>
+            )}
+
+            {/* FORMULAIRE DE CREATION */}
+            {afficherFormulaire && (
+              <div
+                style={{
+                  background: "#f7faff",
+                  border: "1px solid #d5e0ef",
+                  borderRadius: "12px",
+                  padding: "22px",
+                  margin: "20px 0"
+                }}
+              >
+
+                <h3 style={{ color: "#123b5d", marginTop: 0 }}>
+                  Créer un nouvel utilisateur
+                </h3>
+
+                <form onSubmit={creerUtilisateur}>
+
+                  {/* INFORMATIONS GENERALES */}
+                  <h4>Informations générales</h4>
+
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                      gap: "0 18px"
+                    }}
+                  >
+                    <label style={labelStyle}>
+                      Nom *
+                      <input
+                        style={champStyle}
+                        name="nom"
+                        value={formulaire.nom}
+                        onChange={modifierChamp}
+                        required
+                      />
+                    </label>
+
+                    <label style={labelStyle}>
+                      Prénom *
+                      <input
+                        style={champStyle}
+                        name="prenom"
+                        value={formulaire.prenom}
+                        onChange={modifierChamp}
+                        required
+                      />
+                    </label>
+
+                    <label style={labelStyle}>
+                      Adresse e-mail *
+                      <input
+                        style={champStyle}
+                        type="email"
+                        name="email"
+                        value={formulaire.email}
+                        onChange={modifierChamp}
+                        required
+                      />
+                    </label>
+
+                    <label style={labelStyle}>
+                      Téléphone
+                      <input
+                        style={champStyle}
+                        name="telephone"
+                        value={formulaire.telephone}
+                        onChange={modifierChamp}
+                      />
+                    </label>
+                  </div>
+
+                  {/* MOT DE PASSE */}
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                      gap: "18px"
+                    }}
+                  >
+                    <label style={labelStyle}>
+                      Mot de passe *
+                      <div style={{ display: "flex", gap: "7px" }}>
+                        <input
+                          style={champStyle}
+                          type={voirMotDePasse ? "text" : "password"}
+                          name="password"
+                          value={formulaire.password}
+                          onChange={modifierChamp}
+                          minLength={8}
+                          required
+                        />
+                       <button
+  type="button"
+  onClick={() => setVoirMotDePasse(!voirMotDePasse)}
+  aria-label={voirMotDePasse ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+  title={voirMotDePasse ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+  style={{
+    marginTop: "6px",
+    width: "44px",
+    minWidth: "44px",
+    height: "44px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    border: "1px solid #d5e0ef",
+    borderRadius: "8px",
+    background: "white",
+    color: "#25435e",
+    cursor: "pointer"
+  }}
+>
+  <PasswordEye visible={voirMotDePasse} />
+</button>
+                      </div>
+                    </label>
+
+                    <label style={labelStyle}>
+                      Confirmer le mot de passe *
+                      <div style={{ display: "flex", gap: "7px" }}>
+                        <input
+                          style={champStyle}
+                          type={voirConfirmation ? "text" : "password"}
+                          name="confirmation"
+                          value={formulaire.confirmation}
+                          onChange={modifierChamp}
+                          required
+                        />
+
+                         <button
+  type="button"
+  onClick={() => setVoirConfirmation(!voirConfirmation)}
+  aria-label={voirConfirmation ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+  title={voirConfirmation ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+  style={{
+    marginTop: "6px",
+    width: "44px",
+    minWidth: "44px",
+    height: "44px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    border: "1px solid #d5e0ef",
+    borderRadius: "8px",
+    background: "white",
+    color: "#25435e",
+    cursor: "pointer"
+  }}
+>
+  <PasswordEye visible={voirConfirmation} />
+</button>
+                      </div>
+                    </label>
+                  </div>
+
+                  <hr style={{ border: 0, borderTop: "1px solid #d5e0ef", margin: "20px 0" }} />
+
+                  {/* ROLES */}
+                  <h4>Choisir le ou les rôles *</h4>
+
+                  <p style={{ color: "#64748b", fontSize: "14px" }}>
+                    Vous pouvez sélectionner plusieurs rôles pour un même compte.
+                  </p>
+
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                      gap: "10px",
+                      marginBottom: "20px"
+                    }}
+                  >
+                    {ROLES.map((role) => (
+                      <label
+                        key={role}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "9px",
+                          padding: "12px",
+                          border: formulaire.roles.includes(role)
+                            ? "1px solid #1769aa"
+                            : "1px solid #d5e0ef",
+                          borderRadius: "8px",
+                          background: formulaire.roles.includes(role)
+                            ? "#e8f3ff"
+                            : "white",
+                          cursor: "pointer",
+                          fontWeight: "600",
+                          fontSize: "13px"
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={formulaire.roles.includes(role)}
+                          onChange={() => changerRoleCreation(role)}
+                        />
+                        {role}
+                      </label>
+                    ))}
+                  </div>
+
+                  {/* INFORMATIONS ETUDIANT */}
+                  {formulaire.roles.includes("ETUDIANT") && (
+                    <div
+                      style={{
+                        background: "white",
+                        border: "1px solid #cbdced",
+                        borderRadius: "10px",
+                        padding: "18px",
+                        marginBottom: "18px"
+                      }}
+                    >
+                      <h4 style={{ color: "#075985", marginTop: 0 }}>
+                        Informations de l'étudiant
+                      </h4>
+
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                          gap: "0 18px"
+                        }}
+                      >
+                        <label style={labelStyle}>
+                          Matricule étudiant *
+                          <input
+                            style={champStyle}
+                            name="matricule"
+                            value={formulaire.matricule}
+                            onChange={modifierChamp}
+                            required
+                          />
+                        </label>
+
+                        <label style={labelStyle}>
+                          Date de naissance *
+                          <input
+                            style={champStyle}
+                            type="date"
+                            name="dateNaissance"
+                            value={formulaire.dateNaissance}
+                            onChange={modifierChamp}
+                            max={new Date().toISOString().split("T")[0]}
+                            required
+                          />
+                        </label>
+
+                        <label style={labelStyle}>
+                          Adresse *
+                          <input
+                            style={champStyle}
+                            name="adresse"
+                            value={formulaire.adresse}
+                            onChange={modifierChamp}
+                            required
+                          />
+                        </label>
+
+                        <label style={labelStyle}>
+                          Groupe *
+                          <select
+                            style={champStyle}
+                            value={formulaire.groupeId}
+                            onChange={changerGroupe}
+                            required
+                          >
+                            <option value="">
+                              -- Sélectionner un groupe --
+                            </option>
+
+                            {groupes.map((groupe) => (
+                              <option
+                                key={groupe._id}
+                                value={groupe._id}
+                              >
+                                {groupe.code} - {groupe.nom} ({groupe.niveau})
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+
+                        <label style={labelStyle}>
+                          Niveau *
+                          <input
+                            style={champStyle}
+                            name="niveau"
+                            value={formulaire.niveau}
+                            onChange={modifierChamp}
+                            required
+                          />
+                        </label>
+                      </div>
+
+                      {groupes.length === 0 && (
+                        <p style={{ color: "#b45309", fontSize: "13px" }}>
+                          Aucun groupe disponible. Vérifie que des groupes existent dans la base de données.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* INFORMATIONS ENSEIGNANT */}
+                  {formulaire.roles.includes("ENSEIGNANT") && (
+                    <div
+                      style={{
+                        background: "white",
+                        border: "1px solid #cbdced",
+                        borderRadius: "10px",
+                        padding: "18px",
+                        marginBottom: "18px"
+                      }}
+                    >
+                      <h4 style={{ color: "#075985", marginTop: 0 }}>
+                        Informations de l'enseignant
+                      </h4>
+
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                          gap: "0 18px"
+                        }}
+                      >
+                        <label style={labelStyle}>
+                          Matricule enseignant *
+                          <input
+                            style={champStyle}
+                            name="matriculeEnseignant"
+                            value={formulaire.matriculeEnseignant}
+                            onChange={modifierChamp}
+                            required
+                          />
+                        </label>
+
+                        <label style={labelStyle}>
+                          Spécialité *
+                          <input
+                            style={champStyle}
+                            name="specialite"
+                            value={formulaire.specialite}
+                            onChange={modifierChamp}
+                            required
+                          />
+                        </label>
+
+                        <label style={labelStyle}>
+                          Grade *
+                          <input
+                            style={champStyle}
+                            name="grade"
+                            value={formulaire.grade}
+                            onChange={modifierChamp}
+                            required
+                          />
+                        </label>
+
+                        <label style={labelStyle}>
+                          Département *
+                          <input
+                            style={champStyle}
+                            name="departement"
+                            value={formulaire.departement}
+                            onChange={modifierChamp}
+                            required
+                          />
+                        </label>
+
+                        <label style={labelStyle}>
+                          Bureau
+                          <input
+                            style={champStyle}
+                            name="bureau"
+                            value={formulaire.bureau}
+                            onChange={modifierChamp}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* BOUTONS */}
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "10px",
+                      flexWrap: "wrap",
+                      marginTop: "20px"
+                    }}
+                  >
+                    <button
+                      type="submit"
+                      disabled={creationEnCours}
+                      style={{
+                        background: "#087443",
+                        color: "white",
+                        border: "none",
+                        borderRadius: "8px",
+                        padding: "12px 20px",
+                        fontWeight: "600",
+                        cursor: creationEnCours ? "not-allowed" : "pointer"
+                      }}
+                    >
+                      {creationEnCours
+                        ? "Création en cours..."
+                        : "Créer l'utilisateur"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        reinitialiserFormulaire();
+                        setAfficherFormulaire(false);
+                        setErreur("");
+                      }}
+                      style={{
+                        background: "#64748b",
+                        color: "white",
+                        border: "none",
+                        borderRadius: "8px",
+                        padding: "12px 20px",
+                        fontWeight: "600",
+                        cursor: "pointer"
+                      }}
+                    >
+                      Annuler
+                    </button>
+                  </div>
+
+                </form>
+              </div>
+            )}
 
             {/* RECHERCHE */}
             <div style={{ marginBottom: "18px" }}>
@@ -364,24 +1107,7 @@ function AdminDashboard() {
               />
             </div>
 
-            {message && (
-              <p
-                className="admin-message success"
-                role="status"
-              >
-                {message}
-              </p>
-            )}
-
-            {erreur && (
-              <p
-                className="admin-message error"
-                role="alert"
-              >
-                {erreur}
-              </p>
-            )}
-
+            {/* TABLEAU */}
             {chargement ? (
               <p>Chargement des utilisateurs...</p>
             ) : (

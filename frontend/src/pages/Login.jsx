@@ -1,10 +1,10 @@
- 
-import React, { useState } from "react";
+ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [voirMotDePasse, setVoirMotDePasse] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -37,7 +37,6 @@ function Login() {
         throw new Error(data.message || "Erreur de connexion.");
       }
 
-      // Enregistrer le token et les informations utilisateur
       localStorage.setItem("token", data.token);
       localStorage.setItem(
         "utilisateur",
@@ -46,7 +45,6 @@ function Login() {
 
       setPassword("");
 
-      // Redirection selon le rôle
       const roles = data.utilisateur.roles;
 
       if (roles.includes("ADMIN")) {
@@ -106,16 +104,89 @@ function Login() {
             />
           </div>
 
+          {/* MOT DE PASSE AVEC ICONE OEIL */}
           <div className="form-group">
             <label htmlFor="password">Mot de passe</label>
-            <input
-              type="password"
-              id="password"
-              placeholder="Entrez votre mot de passe"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
+
+            <div style={{
+              position: "relative",
+              width: "100%"
+            }}>
+              <input
+                type={voirMotDePasse ? "text" : "password"}
+                id="password"
+                placeholder="Entrez votre mot de passe"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  paddingRight: "45px"
+                }}
+              />
+
+              <button
+                type="button"
+                onClick={() => setVoirMotDePasse(!voirMotDePasse)}
+                aria-label={
+                  voirMotDePasse
+                    ? "Masquer le mot de passe"
+                    : "Afficher le mot de passe"
+                }
+                title={
+                  voirMotDePasse
+                    ? "Masquer le mot de passe"
+                    : "Afficher le mot de passe"
+                }
+                style={{
+                  position: "absolute",
+                  right: "12px",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  border: "none",
+                  background: "transparent",
+                  padding: "4px",
+                  color: "#25435e",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center"
+                }}
+              >
+                {voirMotDePasse ? (
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                ) : (
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M3 3l18 18" />
+                    <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                    <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a15 15 0 0 1-3 3.8" />
+                    <path d="M6.2 6.2C3.5 8.1 2 12 2 12s3.5 7 10 7a10.8 10.8 0 0 0 4-.8" />
+                  </svg>
+                )}
+              </button>
+            </div>
           </div>
 
           <button
