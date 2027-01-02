@@ -21,10 +21,37 @@ const {
     getEmploisDuTemps,
     createEmploiDuTemps,
     updateEmploiDuTemps,
-    deleteEmploiDuTemps
+    deleteEmploiDuTemps,
+   
 } = require('../controllers/personnelController');
+const justificatifs = require('../controllers/justificatifController');
 
 router.use(protect, authorizeRoles('PERSONNEL_ADMINISTRATIF', 'ADMIN'));
+
+// Justificatifs
+router.get('/justificatifs', justificatifs.lister);
+router.get('/justificatifs/:id/fichier', justificatifs.voirFichier);
+router.put('/justificatifs/:id', justificatifs.traiter);
+
+// Seuils
+const seuils = require('../controllers/seuilController');
+router.get('/seuils', seuils.lister);
+router.put('/seuils', seuils.enregistrer);
+
+// Absences
+const absences = require('../controllers/absenceController');
+router.get('/absences', absences.lister);
+router.put('/absences/:id', absences.corriger);
+
+
+// Tableau de bord
+const dashboard = require('../controllers/dashboardController');
+router.get('/dashboard', dashboard.statistiques);
+
+// Alertes
+const alertes = require('../controllers/alerteController');
+router.get('/alertes', alertes.lister);
+router.put('/alertes/:id', alertes.marquerLue);
 
 // Groupes
 router.get('/groupes', getGroupes);

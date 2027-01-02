@@ -1,67 +1,37 @@
-
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import "./PersonnelDashboard.css";
 
-function PersonnelDashboard() {
-  const statistiques = [
-    {
-      titre: "Total des absences",
-      valeur: "248",
-      icone: "📋",
-      couleur: "blue",
-      description: "Cette année universitaire",
-    },
-    {
-      titre: "Justificatifs en attente",
-      valeur: "18",
-      icone: "📁",
-      couleur: "orange",
-      description: "À examiner",
-    },
-    {
-      titre: "Absences non justifiées",
-      valeur: "32",
-      icone: "⚠️",
-      couleur: "red",
-      description: "Nécessitent un suivi",
-    },
-    {
-      titre: "Dossiers disciplinaires",
-      valeur: "7",
-      icone: "📂",
-      couleur: "purple",
-      description: "Dossiers ouverts",
-    },
-  ];
+const API = "http://localhost:5000/api/personnel";
 
-  const absences = [
-    {
-      etudiant: "Amine Benali",
-      matricule: "20240015",
-      date: "02/12/2026",
-      module: "Base de données",
-      statut: "Non justifiée",
-    },
-    {
-      etudiant: "Sara Haddad",
-      matricule: "20240028",
-      date: "03/12/2026",
-      module: "Génie logiciel",
-      statut: "En attente",
-    },
-    {
-      etudiant: "Yacine Merabet",
-      matricule: "20240041",
-      date: "04/12/2026",
-      module: "Réseaux",
-      statut: "Justifiée",
-    },
-    {
-      etudiant: "Lina Kaci",
-      matricule: "20240052",
-      date: "04/12/2026",
-      module: "Programmation",
-      statut: "En attente",
-    },
+async function lire(chemin) {
+  const res = await fetch(API + chemin, {
+    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Erreur du serveur.");
+  return data;
+}
+
+function PersonnelDashboard() {
+  const [stats, setStats] = useState({});
+  const [absences, setAbsences] = useState([]);
+  const [erreur, setErreur] = useState("");
+
+  useEffect(() => {
+    Promise.all([lire("/dashboard"), lire("/absences")])
+      .then(([s, a]) => {
+        setStats(s);
+        setAbsences(a.slice(0, 5));
+      })
+      .catch((e) => setErreur(e.message));
+  }, []);
+
+  const cartes = [
+    { titre: "Étudiants", valeur: stats.etudiants, icone: "🎓", couleur: "blue" },
+    { titre: "Absences non justifiées", valeur: stats.absences, icone: "📋", couleur: "red" },
+    { titre: "Justificatifs en attente", valeur: stats.enAttente, icone: "📁", couleur: "orange" },
+    { titre: "Étudiants en alerte", valeur: stats.alertes, icone: "⚠️", couleur: "purple" }
   ];
 
   return (
@@ -69,21 +39,20 @@ function PersonnelDashboard() {
       <div className="dashboard-welcome">
         <div>
           <h2>Bienvenue dans votre espace 👋</h2>
-          <p>Voici un aperçu de la gestion des absences et des dossiers.</p>
+          <p>Voici un aperçu de la gestion des absences.</p>
         </div>
         <span className="dashboard-date">Année universitaire 2026/2027</span>
       </div>
 
+      {erreur && <p style={{ color: "#b91c1c" }}>{erreur}</p>}
+
       <div className="personnel-stats">
-        {statistiques.map((stat, index) => (
-          <div className="personnel-stat-card" key={index}>
-            <div className={`stat-icon ${stat.couleur}`}>
-              {stat.icone}
-            </div>
+        {cartes.map((c) => (
+          <div className="personnel-stat-card" key={c.titre}>
+            <div className={`stat-icon ${c.couleur}`}>{c.icone}</div>
             <div>
-              <p>{stat.titre}</p>
-              <h3>{stat.valeur}</h3>
-              <small>{stat.description}</small>
+              <p>{c.titre}</p>
+              <h3>{c.valeur ?? "..."}</h3>
             </div>
           </div>
         ))}
@@ -93,11 +62,11 @@ function PersonnelDashboard() {
         <div className="section-heading">
           <div>
             <h2>Dernières absences</h2>
-            <p>Suivi des absences des étudiants</p>
+            <p>Les 5 plus récentes</p>
           </div>
-          <button className="dashboard-button">
+          <Link className="dashboard-button" to="/personneladm/absences">
             Voir toutes les absences
-          </button>
+          </Link>
         </div>
 
         <div className="dashboard-table-container">
@@ -111,39 +80,30 @@ function PersonnelDashboard() {
                 <th>Statut</th>
               </tr>
             </thead>
-
             <tbody>
-              {absences.map((absence, index) => (
-                <tr key={index}>
-                  <td>{absence.etudiant}</td>
-                  <td>{absence.matricule}</td>
-                  <td>{absence.date}</td>
-                  <td>{absence.module}</td>
+              {absences.map((a) => (
+                <tr key={a._id}>
+                  <td>{a.etudiantId?.userId?.nom} {a.etudiantId?.userId?.prenom}</td>
+                  <td>{a.etudiantId?.matricule}</td>
+                  <td>{new Date(a.date).toLocaleDateString("fr-FR")}</td>
+                  <td>{a.seanceId?.moduleId?.nom}</td>
                   <td>
                     <span
                       className={`status-badge ${
-                        absence.statut === "Justifiée"
+                        a.statut === "JUSTIFIE"
                           ? "status-success"
-                          : absence.statut === "En attente"
+                          : a.statut === "RETARD"
                           ? "status-pending"
                           : "status-danger"
                       }`}
                     >
-                      {absence.statut}
+                      {a.statut}
                     </span>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
-      </div>
-
-      <div className="dashboard-alert">
-        <span>🔔</span>
-        <div>
-          <strong>Attention : justificatifs en attente</strong>
-          <p>18 justificatifs nécessitent une vérification.</p>
         </div>
       </div>
     </div>
