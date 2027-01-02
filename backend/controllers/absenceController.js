@@ -30,3 +30,26 @@ exports.lister = async (req, res) => {
         return res.status(500).json({ message: 'Erreur interne du serveur.' });
     }
 };
+// Corriger le statut d'une absence
+exports.corriger = async (req, res) => {
+    try {
+        const { statut } = req.body;
+        const valides = ['PRESENT', 'ABSENT', 'RETARD', 'JUSTIFIE'];
+
+        if (!/^[0-9a-f]{24}$/i.test(req.params.id) || !valides.includes(statut)) {
+            return res.status(400).json({ message: 'Demande invalide.' });
+        }
+
+        const absence = await Absence.findByIdAndUpdate(req.params.id, {
+            statut,
+            remarque: 'Corrigé par l’administration le ' + new Date().toLocaleDateString('fr-FR')
+        });
+        if (!absence) {
+            return res.status(404).json({ message: 'Absence introuvable.' });
+        }
+        return res.json({ message: 'Absence corrigée.' });
+    } catch (error) {
+        console.error('Erreur correction absence :', error);
+        return res.status(500).json({ message: 'Erreur interne du serveur.' });
+    }
+};

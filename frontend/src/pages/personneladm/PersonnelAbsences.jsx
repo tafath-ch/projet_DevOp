@@ -30,7 +30,25 @@ function PersonnelAbsences() {
   }, []);
 
   const changer = (e) => setFiltres({ ...filtres, [e.target.name]: e.target.value });
-
+    const corriger = async (id, statut) => {
+    if (!window.confirm(`Changer le statut en ${statut} ?`)) return;
+    setErreur("");
+    try {
+      const res = await fetch(`${API}/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("token")}`
+        },
+        body: JSON.stringify({ statut })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message);
+      setAbsences((liste) => liste.map((a) => (a._id === id ? { ...a, statut } : a)));
+    } catch (e) {
+      setErreur(e.message);
+    }
+  };
   const resultat = absences.filter(
     (a) =>
       nomComplet(a).toLowerCase().includes(filtres.nom.toLowerCase()) &&
@@ -75,7 +93,13 @@ function PersonnelAbsences() {
               <td style={cellule}>{groupe(a)}</td>
               <td style={cellule}>{moduleNom(a)}</td>
               <td style={cellule}>{new Date(a.date).toLocaleDateString("fr-FR")}</td>
-              <td style={cellule}>{a.statut}</td>
+                            <td style={cellule}>
+                <select value={a.statut} onChange={(e) => corriger(a._id, e.target.value)}>
+                  {["PRESENT", "ABSENT", "RETARD", "JUSTIFIE"].map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </td>
             </tr>
           ))}
         </tbody>
